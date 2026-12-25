@@ -368,12 +368,14 @@ struct ChatMessage {
 enum class ReasoningEffort : std::uint8_t {
     Low,
     Medium,
+    High,
     XHigh,
 };
 
 struct ReasoningEffortCapabilities {
     bool low    = false;
     bool medium = false;
+    bool high = false;
     bool xhigh  = false;
     std::optional<ReasoningEffort> default_effort;
 
@@ -383,6 +385,8 @@ struct ReasoningEffortCapabilities {
             return low;
         case ReasoningEffort::Medium:
             return medium;
+        case ReasoningEffort::High:
+            return high;
         case ReasoningEffort::XHigh:
             return xhigh;
         }
