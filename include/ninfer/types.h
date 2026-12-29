@@ -375,7 +375,7 @@ enum class ReasoningEffort : std::uint8_t {
 struct ReasoningEffortCapabilities {
     bool low    = false;
     bool medium = false;
-    bool high = false;
+    bool high   = false;
     bool xhigh  = false;
     std::optional<ReasoningEffort> default_effort;
 

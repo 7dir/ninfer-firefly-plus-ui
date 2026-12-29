@@ -134,17 +134,13 @@ ResolvedPromptSemantics resolve_prompt_semantics(const GenerationRequest& reques
             // Toggle-only templates support thinking, without a graded token budget.
             return result;
         }
-        // switch (requested) {
-        // case RequestedReasoningEffort::Minimal:
-        //     template_effort = RequestedReasoningEffort::Low;
-        //     break;
-        // case RequestedReasoningEffort::High:
-        // case RequestedReasoningEffort::Max:
-        //     template_effort = RequestedReasoningEffort::XHigh;
-        //     break;
-        // default:
-        //     break;
-        // }
+        // Preserve Responses aliases for older templates. Prefer a native high level.
+        if (requested == RequestedReasoningEffort::Minimal) {
+            template_effort = RequestedReasoningEffort::Low;
+        } else if (requested == RequestedReasoningEffort::Max ||
+                   (requested == RequestedReasoningEffort::High && !efforts.high)) {
+            template_effort = RequestedReasoningEffort::XHigh;
+        }
     }
     switch (template_effort) {
     case RequestedReasoningEffort::Low:

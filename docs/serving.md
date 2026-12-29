@@ -398,14 +398,14 @@ artifact template's existing tool/reasoning-instruction composition.
 
 At startup, fly resolves prompt capabilities from the exact `frontend/chat_template.jinja`
 resource embedded in the loaded artifact. It does not infer them from the request's `model` field,
-the artifact identity, or a target profile. A recognized effort-capable template exposes `low`,
-`medium`, and `xhigh`; omitting effort uses that template's declared default. After any
+the artifact identity, or a target profile. Qwen4 exposes `low`, `high` (default when thinking), and `xhigh`.
+Graded Qwen3.8 templates expose `low`, `medium`, and `xhigh`. After any
 protocol-specific mapping described below, an effort not exposed by the loaded template
 returns HTTP 400 with code `reasoning_effort_not_supported` before prompt preparation.
 
-For Chat Completions, `reasoning_effort: "none"` disables thinking. `low`, `medium`, and `xhigh`
+For Chat Completions, `reasoning_effort: "none"` disables thinking. `low`, `medium`, `high`, and `xhigh`
 select the corresponding template effort when available. The other OpenAI protocol values
-`minimal`, `high`, and `max` are parsed but rejected when the loaded template does not expose them.
+`minimal` and `max` are parsed but rejected when the loaded template does not expose them.
 `enable_thinking` controls the same new-turn thinking switch; a contradictory combination with
 `reasoning_effort` returns `conflicting_template_option`.
 
@@ -561,7 +561,7 @@ wire response contains typed `output` Items.
 | `temperature` | finite number in `[0,2]` |
 | `top_p` | finite number in `[0,1]` |
 | `metadata` | at most 16 string pairs; keys at most 64 characters and values at most 512 |
-| `reasoning.effort` | `none` disables thinking. On graded Qwen templates, `minimal`/`low` map to `low`, `medium` to `medium`, and `high`/`xhigh`/`max` to `xhigh`. On toggle-only templates, every non-`none` value enables thinking without a graded budget. |
+| `reasoning.effort` | `none` disables thinking. On graded Qwen templates, `minimal`/`low` map to `low`, `medium` to `medium`, `xhigh`/`max` to `xhigh`, and `high` to native `high` where available (otherwise `xhigh`). Unsupported levels return HTTP 400. On toggle-only templates, every non-`none` value enables thinking without a graded budget. |
 | `reasoning.summary` | optional `auto`, `concise`, `detailed`, or null; accepted/echoed as a client preference. Local Qwen emits raw `reasoning_text` with an empty summary, without a separate summarization pass. |
 | `chat_template_kwargs.preserve_thinking` | optional boolean controlling whether closed-turn reasoning remains in reconstructed prompts |
 | `preserve_thinking` | top-level alias for the same option; conflicting values are rejected |
@@ -787,7 +787,7 @@ uses the server default.
 
 Anthropic `output_config.effort` accepts the protocol values `low`, `medium`, `high`, `xhigh`, and
 `max`. The value is then checked against the loaded chat template in the same way as the OpenAI
-endpoints; the registered effort-capable template exposes `low`, `medium`, and `xhigh`. Combining
+Chat Completions endpoint. Combining
 an effort with `thinking.type: "disabled"` is rejected as contradictory.
 
 Anthropic's `model` field is treated as a response label and does not select the loaded artifact.
