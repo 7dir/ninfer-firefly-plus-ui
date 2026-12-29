@@ -702,7 +702,10 @@ Malformed tool markup is flushed back as ordinary text without losing bytes.
 The shared Chat/Responses/Anthropic tool parser recognizes `<tool_call>` followed by a
 `<function=...>` header, rather than bare tag mentions in prose. Parameter values can contain
 literal tag strings and complete nested call examples; their original values are retained.
-A parameter terminator must lead to another parameter or the function/call closing pair.
+A parameter terminator normally leads to another parameter or the function/call closing pair.
+For a final top-level call with a complete parameter, the parser also accepts a terminal
+`</invoke>` in place of that pair, optionally followed by `</tool_call>` and whitespace.
+It never infers a missing parameter terminator or strips a stray `</think>` to recover a call.
 This unescaped format remains ambiguous if literal data exactly reproduces those boundaries.
 Truncated calls or ordinary text after the tool-call suffix fall back to the complete raw text;
 streamed and non-streamed content agree, including prose that quotes a tag before a real call.
