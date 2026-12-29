@@ -113,8 +113,10 @@ with the Volta implementation from `geoffwatts/ninfer-v100`. Ampere `sm_86` and 
 builds remain available; the RTX 5090 `sm_120a` results are inherited upstream evidence, not
 measurements of this target. The supported identities are
 `qwen3.6-27b/groupwise-int`, `qwen3.6-27b/nvfp4`, `qwen3.8-27b/groupwise-int`,
-`qwen3.8-27b/nvfp4`, `qwen3.8-27b/fp8`, `qwen3.8-27b/gguf-q4-k-m`, and
-`qwen3.6-35b-a3b/groupwise-int`.
+`qwen3.8-27b/nvfp4`, `qwen3.8-27b/fp8`, `qwen3.8-27b/gguf-q4-k-m`,
+`qwen3.6-35b-a3b/groupwise-int`, and `qwen4-35b-a3b/nvfp4`.
+The `qwen4-35b-a3b/nvfp4` identity also accepts its packed projection profiles
+(W8G128, FC32, W16, and HCX-W16) while remaining that same identity.
 The explicitly requested QUASAR trial adds `qwen3.8-27b/quasar-nvfp4`, currently restricted to
 SM70 TP1 None/MTP with optional CPU Vision, TP2 and experimental TP4 Text/None/MTP/DFlash or
 Vision/None/MTP, and experimental PP2 Text/None/MTP. Vision admits fast decode on TP1/TP2/TP4
@@ -149,14 +151,14 @@ private split numerators before the public BF16 output. Arithmetic association a
 acceptance can change; no new GPQA is claimed. At 180000 shared KV tokens, only two
 85000-input / 512-output requests fit together, so offered concurrency is not actual decode
 batch size. Complete-code prompt measurements and older truncated raw-prefix diagnostics
-are separate workloads; see docs/performance.md.
+are separate workloads; see tests/measurements/performance.md.
 The explicitly requested WSL2 extension targets QUASAR SM70 TP2 Text/MTP4 on two V100-SXM2
 16 GB cards without direct P2P. Small aligned BF16 reductions may use startup-owned mapped
 host packets with system fences and device-local epochs; wider reductions and gathers retain
 verified CUDA UVA staging. This transport preserves the represented sum formula and introduces
 no model quantization change. Its whole-model measurements are separate from native Linux.
 The remote WSL deployment disables historical branches and prefix reuse at the user's request
-to avoid host cache growth. See `docs/wsl/README.md` for qualification and deployment settings.
+to avoid host cache growth. See `docs/deployment/wsl/README.md` for qualification and deployment settings.
 The V100X2 workload uses the GGUF-derived Qwen3.8-27B Q4_K_M artifact from the local LM Studio
 directory, 180000-token context capacity, INT8 group-64 KV, CUDA Graphs, and MTP with at most
 three drafts; accepting zero drafts is valid. Capacity must not be confused with prompt occupancy.
@@ -218,7 +220,7 @@ These are changed-output profiles, not exact-output kernel gains or quality scor
 Long-only and combined actual-85K Graph/eager ID/logit/counter gates pass;
 short state/teacher-forced and independent FP64 Op checks pass. The HumanEval
 32-task throughput subset measures 301.212->302.380 with both; 2/64 outputs change.
-No new GPQA or pass@1 is established. See docs/performance.md for workload limits.
+No new GPQA or pass@1 is established. See tests/measurements/performance.md for workload limits.
 The earlier remote TP4 campaign retains MTP4 and that host's 220 W / 1200 MHz limits. After the
 216.934 tok/s result, the user requested a measured same-host 1Cat comparison and reopened
 optimization toward a 300 committed tok/s stretch target at 85000 occupied input tokens.
@@ -270,7 +272,7 @@ authorizes 300 W on its four test cards, to remain enabled for the user's video.
 322.178 committed wall tok/s at 85K/MTP4 with both experimental profiles. Its no-NVLink-traffic
 control forces the qualified no-P2P staging route and verifies zero link-counter deltas; it is
 not a direct PCIe P2P measurement.
-See `docs/tp4.md`.
+See `docs/architecture/tp4.md`.
 
 The explicit RAM-KV experiment is optional SM70 27B None/MTP. TP2 PP1 admits one to eight
 requests with independent per-lane GPU windows and RAM archives. TP1 and PP2 admit one request.
@@ -286,7 +288,7 @@ the embedding in VRAM.
 This is approximate attention (also during long prefill), not full-history semantic equivalence.
 The default route is unchanged.
 RAM archive budget and whole-process RSS/cgroup limits are distinct; external llama.cpp results
-do not establish native NInfer performance. See docs/maintainer/paged-kv-cache.md section 15.
+do not establish native NInfer performance. See docs/architecture/maintainer/paged-kv-cache.md section 15.
 
 The requested pipeline experiment additionally admits SM70 Qwen3.8-27B NVFP4/QUASAR
 startup-fixed TP1/PP2 single-request Text/None/MTP with prefix reuse. Device 1 owns
@@ -299,7 +301,7 @@ The v0.2.1 TP2 concurrency update adds packed NVFP4 batch projections at T9..64 
 640 KiB direct-P2P TP2 packet channels. T>32 reduction association can differ from the old
 CUTLASS path and changes measured C8 output/acceptance. Independent FP64 operator and
 real QUASAR C2/C4/C8 Graph/eager state checks qualify the route; no new GPQA is claimed.
-See docs/performance.md for the local 2K/16K/85K workload and throughput.
+See tests/measurements/performance.md for the local 2K/16K/85K workload and throughput.
 
 One Engine owns one resident model, with one device, TP2, experimental PP2, or the selected TP4 domain on the 27B
 package and a startup-fixed
@@ -325,7 +327,7 @@ one active text request, None or MTP, complete GPU KV, native RoPE and standard 
 Each rank projects the completed BF16 residual at layers 4–44 before the next layer reads it.
 Prefill, decode, prefix reuse and CUDA Graphs share the Engine's immutable strength and vectors.
 Hot reload preserves the profile and starts with a cold cache. A strength change requires a
-server restart. The projection can change outputs. See `docs/serving.md#esp-residual-projection`.
+server restart. The projection can change outputs. See `docs/general/serving.md#esp-residual-projection`.
 
 The 27B and 35B-A3B execution packages are peer compile-time Variants of one identity-free Qwen3.6
 family runtime. The family owns the shared `SequencePlan<Variant>`, `RequestPlan<Variant>`, and
@@ -359,20 +361,20 @@ routing map, not a mandatory reading list:
 
 - `README.md` and executable `--help`: delivered capabilities and exact commands;
 - `docs/README.md`: public documentation map;
-- `docs/cli.md`: CLI input, output, sampling, MTP, and runtime options;
-- `docs/serving.md`: OpenAI/Anthropic HTTP behavior;
-- `docs/performance.md`: published performance methodology and results;
-- `docs/maintainer/concurrent-inference-architecture.md`: bounded ingress, request/slot lifecycle,
+- `docs/general/cli.md`: CLI input, output, sampling, MTP, and runtime options;
+- `docs/general/serving.md`: OpenAI/Anthropic HTTP behavior;
+- `tests/measurements/performance.md`: published performance methodology and results;
+- `docs/architecture/maintainer/concurrent-inference-architecture.md`: bounded ingress, request/slot lifecycle,
   scheduling, batched execution, CUDA Graph, and speculative-concurrency semantics;
-- `docs/maintainer/paged-kv-cache.md`: shared KV capacity, page ownership, retention, physical
+- `docs/architecture/maintainer/paged-kv-cache.md`: shared KV capacity, page ownership, retention, physical
   layouts, and paged consumer contracts;
-- `docs/maintainer/artifact-container.md`, `storage-layouts.md`, and `tensor-formats.md`:
+- `docs/architecture/maintainer/artifact-container.md`, `storage-layouts.md`, and `tensor-formats.md`:
   generic `.ninfer` contracts;
-- `docs/maintainer/qwen3.6-27b-artifact.md`, `qwen3.8-27b-artifact.md`, and
+- `docs/architecture/maintainer/qwen3.6-27b-artifact.md`, `qwen3.8-27b-artifact.md`, and
   `qwen3.6-35b-a3b-artifact.md`: exact target inventories, conversion, and binding;
-- `docs/maintainer/qwen3.6-27b-model.md` and `qwen3.6-35b-a3b-model.md`: exact model mathematics,
+- `docs/architecture/maintainer/qwen3.6-27b-model.md` and `qwen3.6-35b-a3b-model.md`: exact model mathematics,
   dimensions, and state semantics;
-- `docs/maintainer/op-development.md`: Op admission, contracts, implementation ownership,
+- `docs/architecture/maintainer/op-development.md`: Op admission, contracts, implementation ownership,
   qualification, and performance evidence rules;
 - `include/ninfer/engine.h` and `include/ninfer/types.h`: in-tree C++ product interface.
 

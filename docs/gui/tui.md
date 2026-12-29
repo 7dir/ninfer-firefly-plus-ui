@@ -12,7 +12,7 @@ CUDA Graphs and prefix reuse enabled, 65536 default output tokens, loopback port
 one active request. It selects the existing `build-v100/apps/ninfer-serve`, or the local
 `build-v100-tp4/apps/ninfer-serve` when the first is absent. This build-directory name does
 not select TP4. Artifact paths are explicit; the TUI itself does not download or convert models.
-The [Docker entrypoint](docker.md) downloads QUASAR v3 (or a custom `--model` URL), then opens
+The [Docker entrypoint](../deployment/docker.md) downloads QUASAR v3 (or a custom `--model` URL), then opens
 this launcher with the downloaded path, container binary and `0.0.0.0` API listen address.
 
 The top model selector switches between **27B** and **35B**. Press `f` while the server is
@@ -91,7 +91,7 @@ remain. Allow the container's byte size plus 1 GiB available host memory. Reload
 rebuilds the runtime and retains that image for subsequent cycles. KV, prefix history and processed
 media caches are cleared, so the next request is cold. RAM-only/loading/offloading states return
 HTTP 503 for inference. Failed reload leaves the RAM image available for retry. Stop/restart releases
-the image. No power or clock setting changes. See [serving lifecycle API](serving.md#model-residency).
+the image. No power or clock setting changes. See [serving lifecycle API](../general/serving.md#model-residency).
 
 Non-secret preferences are saved after edits and on exit to
 `${XDG_CONFIG_HOME:-~/.config}/ninfer/tui.json` for 27B and `tui.35b.json` in the same directory
@@ -121,14 +121,14 @@ budget defaults to 286720 tokens. Host KV covers the full context. A zero GPU
 budget selects automatic sizing with 160 MiB of planned headroom.
 Evicted pages remain in host memory and retrieval is approximate. Disabling
 RAM-KV with automatic KV capacity limits context to the full GPU window. See the
-[profile table](qwen4-release.md#recommended-configuration) for file names.
+[profile table](../models/qwen4-release.md#recommended-configuration) for file names.
 
 For experimental residual projection, start from `quasar-mtp4` and edit
 **ESP strength % (0 off)**. Try 25%. The launcher supplies the QUASAR v3 vector file
 and saves the strength with the other settings. ESP requires V100 TP2 or TP4 with PP1,
 one active text request, None or MTP, complete GPU KV and standard attention/decode.
 For four GPUs, set **Tensor parallel** to 4 and provide the four logical CUDA device IDs.
-Restart the service to change strength. [Serving options](serving.md#esp-residual-projection)
+Restart the service to change strength. [Serving options](../general/serving.md#esp-residual-projection)
 
 ## Presets
 
@@ -177,8 +177,8 @@ independently or together: long attention changes target verification, while fas
 changes target NVFP4 arithmetic and retains the native W8/BF16 drafter. Outputs and
 acceptance can change; DFlash measurements are separate from the historical MTP rates.
 Relative edited paths are resolved from the repository root, matching the child working directory.
-The [QUASAR measurements](performance.md) describe its 85K coding workload and quality limits.
-TP4 needs four suitable devices and the corresponding artifact; see [TP4/NVLink](tp4.md).
+The [QUASAR measurements](../../tests/measurements/performance.md) describe its 85K coding workload and quality limits.
+TP4 needs four suitable devices and the corresponding artifact; see [TP4/NVLink](../architecture/tp4.md).
 The C++ server remains the authority for artifact identity, admission and available GPU memory.
 
 ## Other existing experiments
@@ -199,7 +199,7 @@ The default 32000000000-byte archive budget covers all ranks and lanes.
 Process RSS includes allocations outside that budget.
 Unretrieved history does not participate in attention, so long-context quality may fall. The
 current combination has no applicable speed/GPQA result. `i` labels these limits; see
-[RAM-KV semantics](maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment).
+[RAM-KV semantics](../architecture/maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment).
 
 Explicit paths and command-only mode:
 
@@ -232,7 +232,7 @@ needs up to about **12.8 GiB RAM** for the 384K default main+MTP tokens (about 3
 transfer headroom. This is not a process RSS cap. Vision, DFlash and sparse RAM-KV are excluded.
 Long attention admits experimental startup-fixed concurrency **1–8**; all independent requests
 share the GPU KV pool, so configured concurrency does not guarantee that many long prompts
-can run simultaneously. See [concurrency measurements](performance.md#experimental-long-context-concurrency-2026-10-20).
+can run simultaneously. See [concurrency measurements](../../tests/measurements/performance.md#experimental-long-context-concurrency-2026-10-20).
 
 ## CPU Vision (0.1.2)
 
@@ -251,4 +251,4 @@ W16 + Fast Decode and text with complete GPU KV; switching to adaptive,
 concurrent, Vision or RAM-KV configurations disables it. It changes numerical
 behavior. The retained profile scores19/20 on frozen GPQA20 and passes the
 reviewed real DSH60K workload; full1M model qualification remains open.
-See [serving](serving.md).
+See [serving](../general/serving.md).

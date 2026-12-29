@@ -130,7 +130,7 @@ its registered Qwen4 draft artifact with SM70 TP4 full-mesh NVLink or TP2 text d
 `--volta-fast-decode` and native MTP3/4. Initial prompts through 2051 tokens use
 W16 except for wide TP2 target prefill under the long MTP profile. This
 profile can change output and draft acceptance.
-[Artifact and conversion](qwen4-release.md#model-acquisition-and-conversion)
+[Artifact and conversion](../models/qwen4-release.md#model-acquisition-and-conversion)
 
 For TP4 text DFlash2-7 with W16, the optional startup flag
 `--qwen4-df2-row-prefill` requires a prefill chunk above 256. It assigns
@@ -145,7 +145,7 @@ RAM-KV, adaptive proposer selection and concurrent requests are rejected.
 It can change logits, output and acceptance. Actual85K chronological-state
 and Graph gates pass. Frozen GPQA20 scores19/20; real DSH completes31 streams
 and47 tool calls through63687 input with independent source review. The flag does
-not itself establish 1M capacity or quality. [Measurements](qwen4-release.md)
+not itself establish 1M capacity or quality. [Measurements](../models/qwen4-release.md)
 
 The default-off `--qwen4-mtp4-long-context` additionally admits the
 post-prefill W16 path on longer greedy prompts. It requires the draft dense
@@ -204,7 +204,7 @@ A media hit checks content digests, grids, token spans and all three position ax
 only complete matching images/videos before the restored frontier skip tower execution.
 New or changed media and the remaining suffix compute normally. Qwen4 retains one
 lineage per eligible lane. An unrelated request on that lane replaces it. Historical branch restoration is not
-implemented for this target. See [Qwen4 adaptation](qwen4-release.md).
+implemented for this target. See [Qwen4 adaptation](../models/qwen4-release.md).
 
 When `--model-id` is omitted, the server advertises and accepts the loaded container's exact
 `identity.model_id`. An explicit `--model-id` remains a public HTTP alias override and does not
@@ -240,7 +240,7 @@ when a 32-round MTP block averages at least 2.9 committed tokens per round
 after the configured minimum interval (512 tokens by default). It excludes
 the first trial round from its cost comparison, requires a 3% advantage and
 can return to MTP during thinking. Both policies are experimental.
-[Measurements](qwen4-release.md#xhigh-code-matrix)
+[Measurements](../models/qwen4-release.md#xhigh-code-matrix)
 
 Request logs expose MTP/DF2 round counts, committed tokens, wall seconds, switch
 counts and probe counts inside the speculative metrics. These counters describe
@@ -275,10 +275,10 @@ established as either a state bug or floating-point path variation. For experime
 the recommended server profile uses `--no-prefix-reuse` to avoid that unqualified cache path.
 This flag disables Engine prefix reuse for text requests on the same server too, but does not
 disable the immutable-media preprocessing cache. The text-only recommendation is unchanged.
-See [test status](../tests/README.md#experimental-tp2-vision-status).
+See [test status](../../tests/README.md#experimental-tp2-vision-status).
 SM70 `--tp 4 --devices 0,1,2,3` supports Qwen3.8-27B official NVFP4, QUASAR NVFP4 and
 native FP8 for text with None/MTP. Experimental Vision with None/MTP is available on TP4 for
-QUASAR. QUASAR also admits experimental text-only DFlash2 at TP4 with `--max-concurrency 1`. [Vision validation](tp4.md#quasar-vision).
+QUASAR. QUASAR also admits experimental text-only DFlash2 at TP4 with `--max-concurrency 1`. [Vision validation](../architecture/tp4.md#quasar-vision).
 It applies transparently to the HTTP APIs: submit the normal conversation history. A matching
 resident frontier or saved turn/response checkpoint reuses its complete model state, prefilling only
 the suffix; an exact hit requires no prompt-token prefill. See the cache behavior below for matching
@@ -346,7 +346,7 @@ The HTTP server enables `TCP_NODELAY` so small SSE frames following the headers 
 without Nagle/delayed-ACK stalls on persistent connections. SSE responses also set
 `Cache-Control: no-cache` and `X-Accel-Buffering: no`. Clients should read incrementally;
 proxy buffering and remote network latency can still delay visible output. The local
-[fully cached HTTP TTFT measurement](performance.md#http-fully-cached-first-token-latency-2026-10-19)
+[fully cached HTTP TTFT measurement](../../tests/measurements/performance.md#http-fully-cached-first-token-latency-2026-10-19)
 times the first nonempty text delta, not the initial role or lifecycle event.
 
 ## OpenAI Chat Completions
@@ -1027,7 +1027,7 @@ provide one page per configured lane, or larger than all configured lanes could 
 
 Development builds accept `--vision` with Qwen4 TP4 DFlash2-7 and adaptive selection for one active request with full GPU KV. The artifact must include both the draft and visual tower weights.
 
-Qwen4 uses a [per-lane prefix tree](qwen4-release.md#prefix-tree-in-v041) for complete GPU KV, including DF2 and adaptive text. It saves prefill checkpoints only. The following turn and response checkpoint rules describe the 27B engine.
+Qwen4 uses a [per-lane prefix tree](../models/qwen4-release.md#prefix-tree-in-v041) for complete GPU KV, including DF2 and adaptive text. It saves prefill checkpoints only. The following turn and response checkpoint rules describe the 27B engine.
 
 Compatible resident prefixes are reused for both text and multimodal histories unless the server is
 started with `--no-prefix-reuse`. A multimodal hit requires matching token types, three-axis MRoPE
@@ -1063,7 +1063,7 @@ redundant images are evicted, preserving a first and recent checkpoint when two 
 Capture/restore transfer time is included
 in prefill timing. `--no-prefix-reuse` also skips these captures. Vision, DFlash and sparse RAM-KV
 keep the existing frontier/turn/response rules and do not archive historical branches.
-See [prefix state ownership](maintainer/paged-kv-cache.md#10-prefix-reuse).
+See [prefix state ownership](../architecture/maintainer/paged-kv-cache.md#10-prefix-reuse).
 
 The shared family runtime distinguishes `full_reset`, `append_frontier`,
 `restore_turn_checkpoint`, `restore_response_checkpoint`, and `restore_prefix_checkpoint`.

@@ -9,18 +9,18 @@ on both engines. fly uses INT8-G64 KV; 1Cat uses FP16 KV. Output arithmetic
 and continuations differ. EOS is ignored for the 512 timed decode tokens;
 these are throughput measurements, not quality scores.
 
-![Qwen4 control decode matrix](assets/qwen4-tp4/decode-off.svg)
+![Qwen4 control decode matrix](../../docs/assets/qwen4-tp4/decode-off.svg)
 
-![Qwen4 control cold TTFT](assets/qwen4-tp4/ttft-off.svg)
+![Qwen4 control cold TTFT](../../docs/assets/qwen4-tp4/ttft-off.svg)
 
-[Complete settings, enabled-path chart, adaptive full completions and C8 limits](qwen4-release.md).
+[Complete settings, enabled-path chart, adaptive full completions and C8 limits](../../docs/models/qwen4-release.md).
 
 Subsequent same-length-warmed coding trials adapt W16 long decode and
 head-local verification to DF2-7: **731.051/534.989 committed tok/s at
 2K/85K**, versus the remeasured baseline729.823/301.664. Grouped QSA measures
 727.142/535.478 and has no established additional material gain. These private
 profiles change long-context output and have no new GPQA/DSH qualification.
-[Adaptation settings, repetitions and limits](qwen4-release.md#df2-long-context-adaptation-measurements).
+[Adaptation settings, repetitions and limits](../../docs/models/qwen4-release.md#df2-long-context-adaptation-measurements).
 
 
 ## v0.2.2 single V100 16 GB
@@ -44,7 +44,7 @@ runs accepted 373 of 551 in 138 rounds. The matched comparison covers the combin
 implementation changes, including proposal-head changes. The initial 8,320-window profile
 also changes the prefill chunk and first differs at output token 18. Quality and long-context
 recall under these settings remain unmeasured.
-[Single-card command](prebuilt.md#single-v100-16-gb)
+[Single-card command](../../docs/general/prebuilt.md#single-v100-16-gb)
 
 TP2 DFlash additionally supports the optional long-attention and fast-decode profiles. On its
 85K raw-prefix fixture DFlash7 measured 122.65 tok/s by default and 168.15 tok/s with both enabled.
@@ -52,7 +52,7 @@ Both options can affect output.
 
 Local hardware: 2 × Tesla V100-SXM2 16 GB, SXM2-to-PCIe adapters, PCIe 3.0 ×16 P2P without NVLink, CUDA 12.8 / SM70. Decode rates count committed tokens, excluding rejected drafts. Context capacity and occupied input length are reported separately. Loading and CUDA Graph priming are outside request timing.
 
-[llama.cpp / LM Studio controls](llama-comparison.md) · [Other V100 profiles](performance-v100.md) · [TP4/NVLink](tp4.md) · [RAM-KV/PP2](experiments.md) · [Inherited upstream campaigns](performance-upstream.md)
+[llama.cpp / LM Studio controls](llama-comparison.md) · [Other V100 profiles](performance-v100.md) · [TP4/NVLink](../../docs/architecture/tp4.md) · [RAM-KV/PP2](experiments.md) · [Inherited upstream campaigns](performance-upstream.md)
 
 ## TP2 and TP4 speculative decode comparison
 
@@ -66,7 +66,7 @@ delivery, draft computation, target verification, and accepted-state commit.
 
 The three backends use identical saved non-thinking prompt IDs and generate 256 tokens
 with a greedy target. Draft acceptance is accepted candidates divided by proposed
-candidates. [Prompt fixtures](assets/tp4-concurrency/prompts/README.md).
+candidates. [Prompt fixtures](../../docs/assets/tp4-concurrency/prompts/README.md).
 
 | Backend | 2,048 input tok/s | Acceptance | 85,000 input tok/s | Acceptance |
 |---|---:|---:|---:|---:|
@@ -109,7 +109,7 @@ drafts and 122.07 tok/s with 15 drafts, with the same output IDs and acceptance 
 corresponding reference runs. Independent FP64 checks of four real projection shapes
 at both widths see a maximum absolute error of 5.96e-6 from the represented operands.
 [1Cat small-M projection](https://github.com/1CatAI/1Cat-vLLM/blob/main/docs/design/sm70_dflash_smallm.md) ·
-[DSpine implementation and runner](alternatives.md#dspine-live-proposal-experiment).
+[DSpine implementation and runner](../../docs/general/alternatives.md#dspine-live-proposal-experiment).
 
 The packed W8 DSpine15 trial keeps the target eager and captures the draft block.
 The final variant shards the draft vocabulary head across two cards and appends
@@ -134,8 +134,8 @@ and executable assertions for out-of-order responses. Both lengths use the same 
 and QUASAR `xhigh` chat template. A contiguous prefix of the existing C++ code fixture's
 reference section fills each prompt to 2048 or 85000 tokens. Both engines receive those
 exact IDs, including the opening thinking marker. One request runs at a time.
-[Frontend task](../tools/v100/dspine/frontend-task.txt) ·
-[Reference code fixture](assets/tp4-concurrency/prompts/README.md).
+[Frontend task](../../tools/v100/dspine/frontend-task.txt) ·
+[Reference code fixture](../../docs/assets/tp4-concurrency/prompts/README.md).
 
 Sampling uses temperature 1, top-k 20, top-p 0.95, seed 42 and zero presence/frequency
 penalties. Capacity is 98304, prefix reuse is disabled, and the generation cap is 4096
@@ -230,15 +230,15 @@ at both effort levels. No-thinking runs use greedy decoding for 512 output
 tokens. Xhigh uses temperature 1, top-k 20, top-p 0.95, seed 42 and a limit of
 4,096 output tokens. All xhigh runs reach that limit. fly MTP4 at 85K on the
 story task closes thinking after 3,557 reasoning tokens.
-[No-thinking code fixture](assets/tp4-concurrency/prompts/README.md) ·
-[Xhigh frontend task](../tools/v100/dspine/frontend-task.txt) ·
+[No-thinking code fixture](../../docs/assets/tp4-concurrency/prompts/README.md) ·
+[Xhigh frontend task](../../tools/v100/dspine/frontend-task.txt) ·
 [Chinese story workload](#chinese-story).
 Rates are committed decode tok/s after the first token. fly counts decode and state
 commit. 1Cat uses engine-core timestamps. fly code/off is the mean of two cold runs at
 each input length. Every other cell holds one measurement. Results compare throughput on
 these workloads with different activation/KV arithmetic and sampled continuations.
 
-![TP4 committed decode throughput across input lengths, thinking modes and tasks](assets/ninfer-tp4-decode.svg)
+![TP4 committed decode throughput across input lengths, thinking modes and tasks](../../docs/assets/ninfer-tp4-decode.svg)
 
 | Task | Thinking | Input | fly MTP4 | 1Cat MTP4 | fly DFlash2 | 1Cat DFlash2 |
 |---|---|---:|---:|---:|---:|---:|
@@ -254,7 +254,7 @@ these workloads with different activation/KV arithmetic and sampled continuation
 In the 85K no-thinking code case, v0.3.0 MTP4 measured 326.23 / 326.24 tok/s with
 CUDA Graph and 296.19 tok/s with eager execution. The 512 output IDs and MTP
 round, accepted and drafted counts match across these runs. The comparison contains
-no new GPQA measurement. [8K/C8 release verification](tp4.md#v030-8k-c8-release-check)
+no new GPQA measurement. [8K/C8 release verification](../../docs/architecture/tp4.md#v030-8k-c8-release-check)
 
 ## TP4 concurrent packed-batch decode (2026-11-05)
 
@@ -274,7 +274,7 @@ the exact saved IDs directly. There is no repeated-code padding, decoded/re-toke
 prefix reuse or historical branch retention. Every case is one cold wave of C1/C2/C4/C8
 requests, with MTP4, greedy sampling and exactly 512 generated tokens per request.
 Loading and graph-path warmup are excluded.
-[Prompt construction and saved IDs](assets/tp4-concurrency/prompts/README.md).
+[Prompt construction and saved IDs](../../docs/assets/tp4-concurrency/prompts/README.md).
 
 fly uses QUASAR NVFP4 v3, BF16 activations, complete INT8 group-64 KV, optimized proposal,
 CUDA Graphs, both experimental numerical profiles, 1024-token prefill chunks and one decode
@@ -315,7 +315,7 @@ union of individual first-to-last-token lifetimes. It excludes gaps with no deco
 but retains stalls inside a lifetime, including intervening prefill. It does not establish
 that all submitted requests decode simultaneously and is not the common-window metric.
 
-![Complete-code concurrency: decode, common window and whole-wave throughput](assets/tp4-concurrency/quasar-concurrency.svg)
+![Complete-code concurrency: decode, common window and whole-wave throughput](../../docs/assets/tp4-concurrency/quasar-concurrency.svg)
 
 | Route | Input tokens | C1 decode tok/s | C2 | C4 | C8 |
 |---|---:|---:|---:|---:|---:|
@@ -392,10 +392,10 @@ Its aggregate rate over the **union of active decode lifetimes** is **92.170 tok
 It is not eight simultaneously decoding. Increasing KV to 7.5 GiB/rank gives
 788155 reported physical tokens, **327.242 s / 12.517 whole-wave output tok/s**, and
 **86.806 active-union tok/s**; one KV preemption is observed. All three configurations
-lack a common window across all eight requests. [Scheduling, capacity and telemetry](tp4.md#1cat-152-85kc8-scheduling-controls).
+lack a common window across all eight requests. [Scheduling, capacity and telemetry](../../docs/architecture/tp4.md#1cat-152-85kc8-scheduling-controls).
 
 The chart presents the named timing surfaces separately rather than treating a request-capacity
-estimate as observed total throughput. [Compact measurements](assets/tp4-concurrency/quasar-concurrency.json)
+estimate as observed total throughput. [Compact measurements](../../docs/assets/tp4-concurrency/quasar-concurrency.json)
 retain all 32 main cases, per-input 1Cat KV settings, the 2K/C8 repeat, long-prefill controls,
 fly capacity/software controls and release-repeat equality flags. Every completed response
 passes the requested prompt/output token-ID and usage counts, with zero cached prompt tokens.
@@ -407,7 +407,7 @@ same twenty logical warp sums and global-rank order. Short TP4 C4/C8 attention r
 excess KV splits and uses FP32 PV/private split numerators before the public BF16 output.
 GDN record/norm supports B1..8 with per-request/head resettable completion counters and the
 original FP32 recurrence/BF16 records. The zero-valid record case also preserves untouched
-key records. [Source review](v100-decode-survey.md#tp4-并发源码借鉴2026-11-05) and `NOTICE`
+key records. [Source review](../../docs/architecture/v100-decode-survey.md#tp4-并发源码借鉴2026-11-05) and `NOTICE`
 identify 1Cat mechanisms and provenance.
 
 Independent FP64 attention/projection/row-add/SwiGLU/norm and GDN oracles, input/weight
@@ -496,7 +496,7 @@ complete nominal 10 ms sample intervals within all requests' common decode lifet
 time includes intervening stalls. It is not a timestamped HTTP streaming measurement. **Mean
 batch** is request rows divided by decode rounds. Neither metric is the sum of per-request rates.
 
-![TP2 concurrent decode before and after, whole-group throughput and actual batch](assets/tp2-concurrency-batch/quasar-concurrency.svg)
+![TP2 concurrent decode before and after, whole-group throughput and actual batch](../../docs/assets/tp2-concurrency-batch/quasar-concurrency.svg)
 
 | Input tokens | Requests | Before decode tok/s | Current decode tok/s | Change | All-live sampled tok/s | Mean batch |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -523,7 +523,7 @@ must not be read as a long steady-state result.
 Cold whole-group time at 2K/C8 changes from **34.856 to 17.999 s**, and at 16K/C8 from
 **102.955 to 92.265 s**. At 85K/C2 it remains **142.278 vs 142.214 s**: cold prefill dominates,
 so the decode gain does not imply a comparable improvement in full-request latency.
-[Compact measurements, baseline comparison and equality flags](assets/tp2-concurrency-batch/quasar-concurrency.json)
+[Compact measurements, baseline comparison and equality flags](../../docs/assets/tp2-concurrency-batch/quasar-concurrency.json)
 also retain whole-group rates and acceptance totals.
 
 The retained mechanisms are shared K-major activation supply, shape-selected physical phases
@@ -532,8 +532,8 @@ into enlarged 640 KiB two-epoch channels followed by sum/RMSNorm. No extra expan
 image is kept. The implementation preserves original codes/scales, normal/fast scaling profiles,
 BF16 projection/contribution/SwiGLU boundaries and per-request KV/GDN/acceptance ownership.
 T<=8 and other TP geometries keep their existing projection paths. See the
-[architecture](maintainer/concurrent-inference-architecture.md#10-speculative-decoding) and
-[source review](v100-decode-survey.md#tp2-并发源码借鉴2026-11-02); provenance and license notices
+[architecture](../../docs/architecture/maintainer/concurrent-inference-architecture.md#10-speculative-decoding) and
+[source review](../../docs/architecture/v100-decode-survey.md#tp2-并发源码借鉴2026-11-02); provenance and license notices
 are in `NOTICE`.
 
 The final T33..40 paired gate/up tuning keeps cross-phase carry in output-owner registers,
@@ -602,14 +602,14 @@ of 7.3059. The full group, including cold prefill and queue time, takes 15.45109
 (265.094 output tok/s). The separate common-lifetime sampled rate is 598.445 tok/s; it is not
 the headline decode metric. This is one group, with no new quality evaluation.
 
-[Compact NVLink TP2 measurement](assets/tp2-nvlink-concurrency/quasar-concurrency.json).
+[Compact NVLink TP2 measurement](../../docs/assets/tp2-nvlink-concurrency/quasar-concurrency.json).
 
 ## v0.1.2: visual long attention and CPU Vision (2026-10-23)
 
 This release adds Vision to the default-off long-attention profile and optionally moves the
 visual tower to CPU RAM. It does not introduce a new text decode kernel or claim another
 pure-text speedup over v0.1.1. This version restricted fast decode to text. QUASAR TP4
-qualification and measurements ship in v0.2.0; see [TP4](tp4.md).
+qualification and measurements ship in v0.2.0; see [TP4](../../docs/architecture/tp4.md).
 
 The qualification below uses the same local two V100s, driver 580.178.04, CUDA 12.8, QUASAR v3,
 TP2, MTP4 with optimized proposals, complete INT8 group-64 KV, CUDA Graphs, chunk 1024,
@@ -639,10 +639,10 @@ numbers include loading and scratch, not just the tower, and do not bound histor
 Program-local immutable visual embeddings have a separate 128 MiB FIFO retention cap.
 
 Independent CPU Op oracles, the real load-placement check and cross-chunk image/prefix/MTP
-state checks pass. The native test command is documented in [tests](../tests/README.md#cpu-vision-and-visual-long-attention-012).
+state checks pass. The native test command is documented in [tests](../../tests/README.md#cpu-vision-and-visual-long-attention-012).
 Local qualification results and detailed GPU health logs are saved under
 `profiles/bench/v0.1.2/`. Power limits and clocks are unchanged. The Linux prebuilt is qualified
-separately from a relocated extraction; [requirements and packaging](prebuilt.md).
+separately from a relocated extraction; [requirements and packaging](../../docs/general/prebuilt.md).
 
 The relocated package runs with no external `LD_LIBRARY_PATH`: its loaded non-system/non-driver
 DSOs resolve inside the extracted package. Real HTTP checks cover red-circle and blue-square
@@ -723,7 +723,7 @@ its whole request averages **41.0408 s**. It uses FP16/E4M3 KV, versus BF16/INT8
 here; the captured comparison diverges after 325 shared output IDs. These are aligned
 workload measurements, not equal-precision or equal-quality results. Its original launcher
 uses DFlash2; this control explicitly uses MTP4.
-[Implementation, controls, timing and power interpretation](tp4.md#retained-tp4-decode-optimization).
+[Implementation, controls, timing and power interpretation](../../docs/architecture/tp4.md#retained-tp4-decode-optimization).
 
 ## Six QUASAR/MTP4 decode trials (2026-10-22)
 
@@ -822,7 +822,7 @@ from group submission until all results complete, including prefill and queue ti
 Mean batch is the number of request rows divided by the number of decode rounds.
 These are single measurements, without confidence intervals or a steady-state load claim.
 
-![Decode throughput, whole-group throughput and actual batch](assets/quasar-concurrency.svg)
+![Decode throughput, whole-group throughput and actual batch](../../docs/assets/quasar-concurrency.svg)
 
 | Input tokens | Submitted requests | Total decode tok/s | Mean batch | Whole-group seconds | Including prefill tok/s |
 |---:|---:|---:|---:|---:|---:|
@@ -870,7 +870,7 @@ cmake --build build-v100-tp4 --target ninfer_v100_concurrency_bench -j8
 ```
 
 The runner saves each completed case and detailed GPU/host health logs, and resumes only
-missing cases. [Compact measurements and draft counters](assets/quasar-concurrency.json)
+missing cases. [Compact measurements and draft counters](../../docs/assets/quasar-concurrency.json)
 accompany the chart; full local reports retain request-level counts and scheduler samples.
 
 ### Decode service during another request's prefill (2026-10-22)
@@ -1264,7 +1264,7 @@ Evidence: `profiles/bench/quasar-180-20261018/summary.json`,
 `single-vector-mtp4-long.json`, `gdn-exact-glue-mtp4-long.json`,
 `layer-norm-handoff-mtp4-long.json`, `handoff-mtp4-long-r2.json` and
 `handoff-state-graph-{graph,eager}.json`. The source comparison and remaining
-candidates are in [the decoding survey](v100-decode-survey.md).
+candidates are in [the decoding survey](../../docs/architecture/v100-decode-survey.md).
 
 ## QUASAR v3: MTP4 TP2 output reduction (2026-10-18)
 
@@ -1500,7 +1500,7 @@ Local reports, commands and health logs are under
 Use the command in the following section with the corresponding output path;
 the default comparison uses `-r 2`, the optional comparison `-r 1`.
 Further QUASAR candidates and their external sources are in the
-[V100 project survey](v100-decode-survey.md).
+[V100 project survey](../../docs/architecture/v100-decode-survey.md).
 
 ## QUASAR v3: final long-context decode evaluation
 
@@ -1799,5 +1799,5 @@ The read-only health logs preserve 200 ms GPU samples, per-second host/process/t
 progress, request/phase/cooldown timestamps, device/host health counters and kernel events with
 synced writes.
 No power limits, clocks or system settings were changed. Reproduction uses the public
-[`ninfer_v100_task_bench`](../bench/README.md#stop-aware-v100-task-probes); raw outputs, telemetry,
+[`ninfer_v100_task_bench`](../../bench/README.md#stop-aware-v100-task-probes); raw outputs, telemetry,
 model files and the local filming demo are not committed.

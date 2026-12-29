@@ -1,6 +1,6 @@
 # Other V100 profiles and transport measurements
 
-Official NVFP4, GGUF-derived Q4_K_M, pre-v3 DFlash and peer-off controls are kept here. The recommended QUASAR results are in [Performance](performance.md); remote four-card results are in [TP4/NVLink](tp4.md).
+Official NVFP4, GGUF-derived Q4_K_M, pre-v3 DFlash and peer-off controls are kept here. The recommended QUASAR results are in [Performance](performance.md); remote four-card results are in [TP4/NVLink](../../docs/architecture/tp4.md).
 
 ## P2P enabled
 
@@ -749,7 +749,7 @@ do not relabel the retained staging attribution as a measurement of the current 
   blocks in host RAM and retrieves a query-selected subset into a bounded GPU window. That is an
   approximate attention policy, not a transparent full-180K KV spill: it changes which history
   participates in attention. The default V100X2 route keeps complete-context semantics. The
-  [optional native RAM-KV experiment](maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)
+  [optional native RAM-KV experiment](../../docs/architecture/maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)
   instead uses Q/K mean-vector retrieval adapted to NInfer's paged cache. It remains approximate.
 
 ## Historical pre-v3 DFlash2 route
@@ -1086,4 +1086,4 @@ NINFER_V100X2_ARTIFACT=/Models/ninfer-V100X2/qwen3_8_27b_q4_k_m.ninfer \
 
 The HTTP smoke uses a temporary local server with a 1,024-token capacity and 128-token chunks.
 The cache remains process-local and can resume only the current frontier or its saved complete
-turn/response checkpoint; see [serving cache behavior](serving.md#execution-behavior).
+turn/response checkpoint; see [serving cache behavior](../../docs/general/serving.md#execution-behavior).

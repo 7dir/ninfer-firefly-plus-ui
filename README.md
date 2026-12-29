@@ -2,11 +2,11 @@
 <h1 align="center">fly</h1>
 <p align="center"><strong>A very fast LLM inference engine for multiple V100 GPUs. Very, very fast.</strong></p>
 
-[中文](README.zh-CN.md) · [GUI](docs/gui.md) · [TUI](docs/tui.md) · [Docker](docs/docker.md) · [Detailed measurements](docs/performance.md) · [HTTP API](docs/serving.md)
+[中文](README.zh-CN.md) · [GUI](docs/gui/gui.md) · [TUI](docs/gui/tui.md) · [Docker](docs/deployment/docker.md) · [Detailed measurements](tests/measurements/performance.md) · [HTTP API](docs/general/serving.md)
 
 ## Latest · [v0.4.2](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.4.2) · fly, Qwen4 MTP 1208 and dual V100 support
 
-[Choose a 35B preset](docs/qwen4-release.md) for two or four V100s. On **2 × 16 GB**, the default keeps a **1M logical context** with a **280K GPU resident budget** and a **1M host KV archive**. Retrieval after eviction is approximate. TP4 and 2 × 32 GB use complete GPU KV. The WebUI separates host memory, GPU residency and prefix history.
+[Choose a 35B preset](docs/models/qwen4-release.md) for two or four V100s. On **2 × 16 GB**, the default keeps a **1M logical context** with a **280K GPU resident budget** and a **1M host KV archive**. Retrieval after eviction is approximate. TP4 and 2 × 32 GB use complete GPU KV. The WebUI separates host memory, GPU residency and prefix history.
 
 ## Sponsors and thanks
 
@@ -17,11 +17,11 @@
 
 ### Current build · Qwen4 MTP 1208
 
-[Download BF16 FC32](https://huggingface.co/tuxjhtd/Qwen4-35B-A3B-NVFP4-NInfer/resolve/main/model-bf16-fc32-index-mtp1208.ninfer) · [WebUI installer](docs/gui.md#webui) · [144 measurements](docs/assets/fly/matrix.csv)
+[Download BF16 FC32](https://huggingface.co/tuxjhtd/Qwen4-35B-A3B-NVFP4-NInfer/resolve/main/model-bf16-fc32-index-mtp1208.ninfer) · [WebUI installer](docs/gui/gui.md#webui) · [144 measurements](docs/assets/fly/matrix.csv)
 
 ![fly MTP4 decode throughput](docs/assets/fly/fly-mtp4.svg)
 
-The TP2 85K XHigh answer passed 258 independent checks but failed two of its own 15 tests. The separate fixed code prompt reached 451.33 tok/s on TP2. [Settings and quality limits](docs/qwen4-release.md).
+The TP2 85K XHigh answer passed 258 independent checks but failed two of its own 15 tests. The separate fixed code prompt reached 451.33 tok/s on TP2. [Settings and quality limits](docs/models/qwen4-release.md).
 
 ## v0.4.0 · Qwen4 DFlash2, adaptive inference and TP4 concurrency
 
@@ -53,11 +53,11 @@ Both XHigh policies scored 19/20 on the GPQA subset and completed DSH above 60K.
 ![XHigh phase](docs/assets/qwen4-tp4/phase.png)
 
 [Download v0.4.0](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.4.0) ·
-[Full settings, matrix, quality and limits](docs/qwen4-release.md) ·
+[Full settings, matrix, quality and limits](docs/models/qwen4-release.md) ·
 [Both engines' optional paths disabled](docs/assets/qwen4-tp4/decode-off.svg) ·
-[Docker](docs/docker.md#qwen4-35b-a3b).
+[Docker](docs/deployment/docker.md#qwen4-35b-a3b).
 Weights are separate: the public older FC32 MTP file does **not** contain DF2.
-Use the [documented conversion](docs/qwen4-release.md#model-acquisition-and-conversion)
+Use the [documented conversion](docs/models/qwen4-release.md#model-acquisition-and-conversion)
 to obtain the companion-bearing artifact required by the new default.
 
 ## v0.3.1 · Concurrent TP4 long-attention fix
@@ -67,7 +67,7 @@ Fixes the v0.3.0 illegal memory access with concurrent TP4 MTP streaming request
 The original release reproduces the fault on four V100s; the fix passes 186 streaming
 requests, Graph/eager checks and the focused memory sanitizer regression.
 Also includes headless Docker Compose startup ([#22](https://github.com/tuxKOH/ninfer-v100xN/pull/22)).
-[Download v0.3.1](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.3.1) · [Fix and validation](docs/tp4.md#concurrent-long-attention-memory-fix)
+[Download v0.3.1](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.3.1) · [Fix and validation](docs/architecture/tp4.md#concurrent-long-attention-memory-fix)
 
 ## v0.3.0 · QUASAR TP4 decode and launchers
 
@@ -81,14 +81,14 @@ for 1Cat 1.5.4. The same-host comparison uses different activation and KV arithm
 This release includes dynamic TP2 RAM-KV windows, adaptive MTP, external Vision,
 and WebUI, PyQt and terminal hardware profiles with optional TP2/TP4 ESP.
 Linux SM70 binaries and a Docker archive are available.
-[Release](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.3.0) · [Single-request matrix](docs/performance.md#v030-tp4-single-request-decode-matrix) · [8K/C8 results](docs/tp4.md#v030-8k-c8-release-check)
+[Release](https://github.com/tuxKOH/ninfer-v100xN/releases/tag/v0.3.0) · [Single-request matrix](tests/measurements/performance.md#v030-tp4-single-request-decode-matrix) · [8K/C8 results](docs/architecture/tp4.md#v030-8k-c8-release-check)
 
 **Compared with the decode implementation before v0.1.0, committed throughput on the same 85K-token
 code task increased from 143.46 to 198.10 tok/s — about 38.1% faster.** Both measurements
 use two V100 16 GB cards, 180K capacity, TP2/MTP4, INT8 KV, CUDA Graphs and greedy sampling.
 The current result enables both experimental long attention and fast decode; output can
 change, and the current combination has no GPQA result.
-[Current result](docs/performance.md#quasar-v3-mtp4-retained-decode-profile-2026-10-19) · [Previous version](docs/performance.md#quasar-v3-final-long-context-decode-evaluation).
+[Current result](tests/measurements/performance.md#quasar-v3-mtp4-retained-decode-profile-2026-10-19) · [Previous version](tests/measurements/performance.md#quasar-v3-final-long-context-decode-evaluation).
 
 The earlier 220 W host's four-card NVLink optimization measures **283.118 / 283.367 committed wall tok/s** at
 85K input with QUASAR/MTP4 and both experimental flags, mean **283.242 ± 0.176**, retaining
@@ -99,7 +99,7 @@ profiles can change output; no current-combination GPQA was run. On the separate
 the same 85K/MTP4 fixture now measures **322.138 / 322.218 tok/s** (mean **322.178**), with
 **2731.60 tok/s prefill**. This is a new host/power measurement, not an isolated software gain.
 These TP4 changes ship in **v0.2.0**, alongside Linux SM70 prebuilt and Docker image archives.
-[Method and results](docs/tp4.md).
+[Method and results](docs/architecture/tp4.md).
 
 Fast single-request Qwen3.8-27B inference on **2 × Tesla V100-SXM2 16 GB**, CUDA 12.8 / SM70.
 The local cards use PCIe P2P through SXM2-to-PCIe adapters, **without NVLink**.
@@ -110,7 +110,7 @@ GUI/TUI Vision switch is off by default.
 Maintainer's personal experience: “It feels in the same tier as FP8.”
 The authors report GPQA-D 90.91% versus BF16 91.41%, and AIME'26 100% for both.
 These are external source-checkpoint results, not our V100 conversion scores or proof of
-losslessness. [Sources, independent comparison and limitations](docs/model-quality.md).
+losslessness. [Sources, independent comparison and limitations](docs/models/model-quality.md).
 
 ## Earlier xhigh coding decode measurements
 
@@ -133,7 +133,7 @@ GPUs at a 300 W limit per card. Both engines use the same input IDs and sampling
 All runs reached the 4096-token generation cap during reasoning. For DFlash2 with
 seven drafts, fly measured 8.0% higher decode throughput at 2K and 31.1% at 85K
 on this workload. The engines use different KV formats and verifier arithmetic.
-[Acceptance and method](docs/performance.md#tp2-and-tp4-xhigh-coding-decode).
+[Acceptance and method](tests/measurements/performance.md#tp2-and-tp4-xhigh-coding-decode).
 
 ## v0.2.2 · QUASAR on one 16 GB V100
 
@@ -142,7 +142,7 @@ the v0.2.2 release build measured **951.5 tok/s** cold prefill and **113.8 tok/s
 with a 9,472-token GPU window that retrieves older KV from host RAM. At that same window and
 prefill chunk, the earlier development build measured **91.0 tok/s** decode. Retrieval and
 experimental arithmetic can change output. Quality under this RAM-KV profile remains unmeasured.
-[Measurements](docs/performance.md#v022-single-v100-16-gb) · [Single-card launch command](docs/prebuilt.md#single-v100-16-gb)
+[Measurements](tests/measurements/performance.md#v022-single-v100-16-gb) · [Single-card launch command](docs/general/prebuilt.md#single-v100-16-gb)
 
 ## v0.2.1: TP2 / TP4 concurrency and serving fixes
 
@@ -177,7 +177,7 @@ At 85K/C8 neither engine has a common decode window across all submitted request
 With a 128-token per-request prefill cap, 1Cat measures **92.17 tok/s over the union of
 active decode lifetimes**, not eight simultaneously decoding; the whole wave takes **322.04 s**.
 The timing windows, scheduling and KV capacities are documented separately.
-[Full matrices, acceptance, source comparison and method](docs/performance.md#tp4-concurrent-packed-batch-decode-2026-11-05).
+[Full matrices, acceptance, source comparison and method](tests/measurements/performance.md#tp4-concurrent-packed-batch-decode-2026-11-05).
 
 ![Complete-code concurrency measurements](docs/assets/tp4-concurrency/quasar-concurrency.svg)
 
@@ -196,12 +196,12 @@ QUASAR TP4 Text/MTP4 now includes qualified long attention and fast decode, both
 The 300 W four-V100 host measures **322.18 committed tok/s at 85K occupied input**, with
 **2731.60 tok/s prefill**. The same-host TP2 control measures 199.23 tok/s; this changes parallel
 width and is not an equal-output or isolated software comparison. The earlier 220 W host measures
-283.24 tok/s. [Workload, numerical qualifications and no-P2P controls](docs/tp4.md).
+283.24 tok/s. [Workload, numerical qualifications and no-P2P controls](docs/architecture/tp4.md).
 
 GUI/TUI support hot unloading to host RAM and reloading to GPU while idle; weights stay in RAM,
 but KV/prefix/media caches are cleared. The experimental WSL2 TP2 transport is also included.
-Release assets include source, the [Linux SM70 package](docs/prebuilt.md), a
-[loadable Docker image](docs/docker.md), checksums and the bundled FFmpeg runtime source.
+Release assets include source, the [Linux SM70 package](docs/general/prebuilt.md), a
+[loadable Docker image](docs/deployment/docker.md), checksums and the bundled FFmpeg runtime source.
 The Docker image uses the same prebuilt binaries and defaults to model download plus TUI.
 Serving adds `--max-output-tokens` for an optional hard output ceiling across all three APIs.
 
@@ -215,9 +215,9 @@ CPU encoding happens before the GPU queue, allowing existing decode requests to 
 Both CPU/GPU arithmetic differences and long attention can change outputs; no new GPQA is claimed.
 Fast decode remains text-only. QUASAR TP4 belongs to 0.2.0.
 
-An optional [Linux V100 binary package](docs/prebuilt.md) accompanies this release, alongside
+An optional [Linux V100 binary package](docs/general/prebuilt.md) accompanies this release, alongside
 GitHub's source archives. It bundles runtime libraries and requires a compatible NVIDIA driver,
-not a local CUDA Toolkit. [Docker](docs/docker.md) defaults to pulling the QUASAR v3 artifact
+not a local CUDA Toolkit. [Docker](docs/deployment/docker.md) defaults to pulling the QUASAR v3 artifact
 and opening TUI; its model URL is configurable.
 
 ## v0.1.1: concurrency, historical branches and Responses
@@ -228,7 +228,7 @@ queue. The 2K / 16K / 85K input throughput matrix reports both total committed d
 actual batch size. **All 12 cases have been measured**; at 85K, c4 and c8 queue in
 two-request waves under the shared-KV limit and measure 192.50 / 192.95 decode tok/s. No
 additional single-request speedup over
-v0.1.0 is claimed. [Measurements and method](docs/performance.md#experimental-long-context-concurrency-2026-10-20).
+v0.1.0 is claimed. [Measurements and method](tests/measurements/performance.md#experimental-long-context-concurrency-2026-10-20).
 
 ![Concurrent decode throughput and actual batch](docs/assets/quasar-concurrency.svg)
 
@@ -240,11 +240,11 @@ about **12.8 GiB host RAM**, plus state and temporary ownership. The 33.4 GiB fi
 1M tokens. Archived state has a separate
 2 GiB cap. Zero disables historical retention while keeping current resident reuse.
 Vision, DFlash and sparse RAM-KV do not use historical branches.
-[Cache behavior and limits](docs/maintainer/paged-kv-cache.md#104-historical-branches).
+[Cache behavior and limits](docs/architecture/maintainer/paged-kv-cache.md#104-historical-branches).
 
 Responses accepts `reasoning: {"effort": "high"}` and maps it to the loaded Qwen template;
 `none` disables thinking. All seven accepted effort values pass stream and nonstream HTTP
-checks. [Protocol mapping](docs/serving.md).
+checks. [Protocol mapping](docs/general/serving.md).
 Releases provide source archives, update logs and an explicit 85K performance comparison.
 
 ## QUASAR measurements — 2026-10-19
@@ -268,19 +268,19 @@ case are excluded. Native inputs have two repetitions; longer cases have one. Th
 differ in capacity, Vision and attention, so the table does not isolate one optimization.
 At 85K, prefill averages about 1314–1321 tok/s and first output takes about 64–65 s.
 Answers were not graded; no new GPQA or other capability evaluation was run.
-[All lengths, acceptance, output counts and timing](docs/performance.md#quasar-v3-saved-configuration-mtp4-speed-matrix-2026-10-19).
+[All lengths, acceptance, output counts and timing](tests/measurements/performance.md#quasar-v3-saved-configuration-mtp4-speed-matrix-2026-10-19).
 
 `--volta-long-attention` retains every historical KV entry but changes floating-point
 reductions and can change output. `--volta-fast-decode` changes NVFP4/MTP arithmetic.
 Both are off by default in GUI/TUI. QUASAR Vision supports fast decode on TP2 and experimental
-TP4, and long attention on TP2. [Vision validation](docs/tp4.md#quasar-vision).
+TP4, and long attention on TP2. [Vision validation](docs/architecture/tp4.md#quasar-vision).
 A separate 85K-input / 180K-capacity coding fixture measured **198.105 / 198.097 tok/s**
 with both enabled and MTP4. Its current combination has no GPQA result. Throughput depends
 on the task and draft acceptance; this is not a general 200 tok/s result.
-[Numerical effects and retained decode optimizations](docs/performance.md#quasar-v3-mtp4-retained-decode-profile-2026-10-19).
+[Numerical effects and retained decode optimizations](tests/measurements/performance.md#quasar-v3-mtp4-retained-decode-profile-2026-10-19).
 
 Earlier DFlash7 and October 13 code-fixture measurements remain in the
-[performance report](docs/performance.md#quasar-v3-final-long-context-decode-evaluation).
+[performance report](tests/measurements/performance.md#quasar-v3-final-long-context-decode-evaluation).
 
 ## Fully cached first-token latency
 
@@ -298,7 +298,7 @@ prompt preparation, HTTP/network and display latency. This changes scheduling, w
 numerical approximation; paired outputs, logits and MTP/state checks pass. Work needed for
 later tokens follows first-token publication, so this is a TTFT gain rather than a prefill or
 steady-state decode gain. The existing long-attention caveat still applies.
-[Methodology and verification](docs/performance.md#300-token-fully-cached-ttft-2026-10-19).
+[Methodology and verification](tests/measurements/performance.md#300-token-fully-cached-ttft-2026-10-19).
 
 ## llama.cpp / LM Studio comparison
 
@@ -315,7 +315,7 @@ This is historical context, **not a QUASAR speed ratio**: artifacts, output traj
 transport and repetition counts differ from the current results.
 The fly windows have 128 timed tokens; the LM diagnostic has 512.
 The earlier 512-input-token capacity sweep measured about 60 tok/s fly versus 62.5–62.8
-tok/s LM Studio. [Full tables and comparison conditions](docs/llama-comparison.md).
+tok/s LM Studio. [Full tables and comparison conditions](tests/measurements/llama-comparison.md).
 
 ## Build and launch
 
@@ -328,7 +328,7 @@ docker compose run --rm --service-ports ninfer
 
 Press `s` to load the model and start the API. Models and settings persist in named volumes.
 Use `--model HF_URL` to download another supported `.ninfer` artifact.
-Requires NVIDIA Container Toolkit; [Docker setup and options](docs/docker.md).
+Requires NVIDIA Container Toolkit; [Docker setup and options](docs/deployment/docker.md).
 
 Linux, CUDA 12.8, NVIDIA driver, CMake 3.28+, C++20 compiler, Ninja, pkg-config,
 FFmpeg development libraries, libcurl and LP64 BLAS (OpenBLAS recommended) are required. The dependency script builds a local
@@ -353,7 +353,7 @@ hf download MirkoCovizzi/Qwen3.8-27B-QUASAR-NVFP4-NInfer \
 (cd /Models/ninfer-V100X2/quasar-v3 && sha256sum --check SHA256SUMS)
 ```
 
-Start the GUI (Python with PyQt6 or PyQt5; [installation](docs/gui.md#安装)):
+Start the GUI (Python with PyQt6 or PyQt5; [installation](docs/gui/gui.md#安装)):
 
 ```bash
 bash tools/v100/ninfer-gui.sh
@@ -367,7 +367,7 @@ Select a configuration and click Load, then check the model and executable paths
 machine. The supplied paths are `models/quasar-v3/qwen3_8_27b_nvfp4.ninfer` and
 `build-v100/apps/ninfer-serve`; set the model path to your actual download location.
 KV follows context capacity unless the separate KV control is expanded. Vision changes
-take effect after a server restart. [Configuration and model-path setup](docs/gui.md).
+take effect after a server restart. [Configuration and model-path setup](docs/gui/gui.md).
 
 Or start the terminal launcher (Python 3.11, standard library only):
 
@@ -380,7 +380,7 @@ It shows live logs, health and Engine throughput; `s` stops its child server and
 The default is QUASAR MTP4 / 180K, with CUDA Graphs and prefix reuse enabled.
 The ~198.1 tok/s combination is an explicit experimental preset. TUI also has a 98K
 image/video preset with a 4096-token visual budget, using the same QUASAR file.
-[Launcher controls and options](docs/tui.md).
+[Launcher controls and options](docs/gui/tui.md).
 
 Or start the API directly:
 
@@ -396,7 +396,7 @@ env LD_LIBRARY_PATH="$PWD/build/_deps/install/lib:/usr/local/cuda-12.8/lib64${LD
 For DFlash7 use capacity 98304, chunk 1024 and `--spec dflash --draft-tokens 7`, omitting
 `--lm-head-draft`. With QUASAR, select TP2 or experimental TP4. Both admit the default-off
 `--volta-long-attention` and `--volta-fast-decode` profiles, which can change output and acceptance.
-[DFlash measurements and limits](docs/performance.md). Output is bounded by remaining context.
+[DFlash measurements and limits](tests/measurements/performance.md). Output is bounded by remaining context.
 For CLI use `build-v100/apps/ninfer` with the same inference flags and `--prompt TEXT --max-new N`.
 Installed GPU count does not fix runtime width: `--tp 2 --devices 4,6` selects a pair on an
 eight-card host. With `CUDA_VISIBLE_DEVICES=4,6`, use logical devices `0,1`.
@@ -406,13 +406,13 @@ eight-card host. With `CUDA_VISIBLE_DEVICES=4,6`, use logical devices `0,1`.
 
 | Document | Scope |
 |---|---|
-| [TP4 / NVLink](docs/tp4.md) | four-card hosts, QUASAR/official NVFP4/native FP8 and matched TP2 controls |
-| [Other V100 measurements](docs/performance-v100.md) | official NVFP4, Q4_K_M, P2P/staging controls and prefix tests |
-| [RAM-KV / PP2 experiments](docs/experiments.md) | approximate retrieval and startup-fixed layer pipeline |
-| [Alternative models / Vision](docs/alternatives.md) | Q4_K_M conversion and QUASAR image/video support |
-| [V100 implementation](docs/v100-implementation.md) | kernel, transport and numerical verification details |
-| [Decode source survey](docs/v100-decode-survey.md) | inspected projects, adopted mechanisms and remaining candidates |
-| [Inherited upstream results](docs/performance-upstream.md) | other hardware/models, concurrency and extended-context campaigns |
+| [TP4 / NVLink](docs/architecture/tp4.md) | four-card hosts, QUASAR/official NVFP4/native FP8 and matched TP2 controls |
+| [Other V100 measurements](tests/measurements/performance-v100.md) | official NVFP4, Q4_K_M, P2P/staging controls and prefix tests |
+| [RAM-KV / PP2 experiments](tests/measurements/experiments.md) | approximate retrieval and startup-fixed layer pipeline |
+| [Alternative models / Vision](docs/general/alternatives.md) | Q4_K_M conversion and QUASAR image/video support |
+| [V100 implementation](docs/architecture/v100-implementation.md) | kernel, transport and numerical verification details |
+| [Decode source survey](docs/architecture/v100-decode-survey.md) | inspected projects, adopted mechanisms and remaining candidates |
+| [Inherited upstream results](tests/measurements/performance-upstream.md) | other hardware/models, concurrency and extended-context campaigns |
 | [Documentation index](docs/README.md) | CLI, API, GUI, tests and maintainer references |
 
 The recommended profile uses **tensor parallelism (TP2)**. PP2 is a separate startup-fixed
@@ -438,7 +438,7 @@ The TP2/TP4 BF16 packet-push collectives adapt the two-epoch transport in
 [haohervchb/sglang-V100](https://github.com/haohervchb/sglang-V100).
 TP4 direct attention combine also follows 1Cat's grouped-combine design; projection tuning
 references its QPN kernels and [v100-skinny](https://github.com/dnv2003/v100-skinny).
-[Source-level decode survey and integration status](docs/v100-decode-survey.md).
+[Source-level decode survey and integration status](docs/architecture/v100-decode-survey.md).
 DFlash2 follows
 [Inco AI's implementation](https://inco.ai/blog/dflash2/) and its
 [Qwen3.8-27B draft checkpoint](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2).

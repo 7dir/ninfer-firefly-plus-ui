@@ -62,7 +62,7 @@ python3 -m tools.convert.qwen4_35b_a3b.update_mtp \
 
 ### Final build matrix
 
-[144 measurements (CSV)](assets/fly/matrix.csv) · [Offline tables (HTML)](assets/fly/matrix.html)
+[144 measurements (CSV)](../assets/fly/matrix.csv) · [Offline tables (HTML)](../assets/fly/matrix.html)
 
 The same eight greedy tasks and XHigh coding task ran on TP2 W8 and TP4
 BF16 with 1204 and 1208 MTP3 and MTP4 at 2048 and 85000 uncached input
@@ -72,7 +72,7 @@ the complete response including reasoning. All 16 XHigh programs passed
 258 independent checks. Three 85K 1208 runs failed their generated tests
 (TP2 MTP3, TP2 MTP4 and TP4 MTP3). The chart marks the affected MTP4 cell.
 
-![fly 1208 MTP4](assets/fly/fly-mtp4.svg)
+![fly 1208 MTP4](../assets/fly/fly-mtp4.svg)
 
 ### 1208 single-request checks
 
@@ -378,7 +378,7 @@ The Linux package can start it directly:
   --qwen4-df2-row-prefill --qwen4-df2-long-context --thinking-budget 30000
 ```
 
-Use `--help` for API bind/port and request limits. The [Docker instructions](docker.md#qwen4-35b-a3b)
+Use `--help` for API bind/port and request limits. The [Docker instructions](../deployment/docker.md#qwen4-35b-a3b)
 show how to mount the same container and select the same launcher preset.
 
 ## Same-host throughput matrix
@@ -430,19 +430,19 @@ above its enabled 604.1 / 516.7. At 85K that control also exceeded fly
 DF2's enabled 581.8. Each cell has one run, so the chart alone cannot
 establish the cause of this change.
 
-![Enabled decode matrix](assets/qwen4-tp4/decode-on.svg)
+![Enabled decode matrix](../assets/qwen4-tp4/decode-on.svg)
 
-![Disabled decode matrix](assets/qwen4-tp4/decode-off.svg)
+![Disabled decode matrix](../assets/qwen4-tp4/decode-off.svg)
 
-![Enabled cold TTFT](assets/qwen4-tp4/ttft-on.svg)
+![Enabled cold TTFT](../assets/qwen4-tp4/ttft-on.svg)
 
-![Disabled cold TTFT](assets/qwen4-tp4/ttft-off.svg)
+![Disabled cold TTFT](../assets/qwen4-tp4/ttft-off.svg)
 
 Cold TTFT includes request Engine work but excludes model loading. It is not
 HTTP/network TTFT. The latency report below separately includes those layers.
-Machine-readable [enabled](assets/qwen4-tp4/decode-on.json) and
-[disabled](assets/qwen4-tp4/decode-off.json) reports retain counters, output
-digests and settings; [exact prompt IDs](assets/qwen4-tp4/workload.json.gz) are
+Machine-readable [enabled](../assets/qwen4-tp4/decode-on.json) and
+[disabled](../assets/qwen4-tp4/decode-off.json) reports retain counters, output
+digests and settings; [exact prompt IDs](../assets/qwen4-tp4/workload.json.gz) are
 shared between methods. Reproduce using `ninfer_qwen4_draft_selection_bench`,
 `tools/v100/bench_qwen4_1cat.py` and `tools/v100/plot_qwen4_matrix.py`.
 
@@ -559,7 +559,7 @@ All result IDs matched. Both explanations of a nonexistent file path relied
 on an argument about undeclared JSON properties. Tool execution succeeded
 but the explanation was incomplete.
 
-![Phase release matrix](assets/qwen4-tp4/phase.png)
+![Phase release matrix](../assets/qwen4-tp4/phase.png)
 
 Each method ran the same four prompts once with XHigh, a 32768 token limit,
 no reasoning cap, no prefix reuse and a 513-token warmup on the first prompt.
@@ -567,11 +567,11 @@ All eight reached the first chat turn end. The Python task allocates cents
 and the C++ task implements a blocking queue. Request time includes prefill.
 The probe setting improved Python 2K decode but took longer on both 85K tasks.
 The original nine-task matrix uses the earlier throughput policy.
-[Results](assets/qwen4-tp4/phase.json) · [Inputs](assets/qwen4-tp4/phase-inputs.json.gz)
+[Results](../assets/qwen4-tp4/phase.json) · [Inputs](../assets/qwen4-tp4/phase-inputs.json.gz)
 
 ## XHigh code matrix
 
-![XHigh code](assets/qwen4-tp4/xhigh-code.svg)
+![XHigh code](../assets/qwen4-tp4/xhigh-code.svg)
 
 The selected Python task allocates integer cents by largest remainder with stable
 ties. The 85K case was chosen because MTP4 was faster during reasoning and DF2
@@ -608,7 +608,7 @@ the 85K answer. Probe 2048 sorted negative products modulo the denominator
 and misallocated a remainder cent. Keep the 512 default for probing.
 Timing decisions can change continuations. The two default-interval quality checks are reported above.
 
-[Exact prompts](assets/qwen4-tp4/xhigh-code.json.gz) · [Measurements](assets/qwen4-tp4/xhigh-code.json)
+[Exact prompts](../assets/qwen4-tp4/xhigh-code.json.gz) · [Measurements](../assets/qwen4-tp4/xhigh-code.json)
 
 ## Adaptive full completions
 
@@ -676,7 +676,7 @@ images match the independent per-tensor byte oracle. Text eager/Graph checks
 cover repeated full hits, append, edits, MTP lookahead, opt-outs, cancellation
 and a five-token final chunk followed by bank reuse. Image repeat/append/edit,
 add/change-image and text transitions also pass exact IDs/logits/counters.
-[Machine-readable latency report](assets/qwen4-tp4/prefix-reuse.json).
+[Machine-readable latency report](../assets/qwen4-tp4/prefix-reuse.json).
 
 ## Acknowledgments
 

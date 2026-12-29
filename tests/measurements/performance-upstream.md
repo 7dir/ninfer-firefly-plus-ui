@@ -457,7 +457,7 @@ Two further points about vLLM's extended context, independent of the table:
 
 The raw probe records, per-request server logs, power and VRAM samples, speculative counters and
 the full methodology are committed under
-[`eval/results/cross-engine-nvfp4/`](../eval/results/cross-engine-nvfp4/README.md).
+[`eval/results/cross-engine-nvfp4/`](../../eval/results/cross-engine-nvfp4/README.md).
 
 ### Measurement gaps in this campaign
 
@@ -470,7 +470,7 @@ the full methodology are committed under
   either engine (`--prefill-chunk 1024` against `--max-num-batched-tokens 16768`).
 
 The design decisions and correctness gates behind these numbers are in
-[Dual-GPU (TP2) execution and YaRN 1M context](maintainer/tp2-yarn-1m.md).
+[Dual-GPU (TP2) execution and YaRN 1M context](../../docs/architecture/maintainer/tp2-yarn-1m.md).
 
 ## Reproduction
 

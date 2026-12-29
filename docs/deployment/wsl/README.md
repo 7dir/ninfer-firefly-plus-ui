@@ -68,7 +68,7 @@ host's varying automatic clocks, not fixed-clock predictions or an 85K-context q
 
 ## Retained transport
 
-[`wsl_transport_probe.cu`](../../tools/tp2/wsl_transport_probe.cu) checks changing payloads on both
+[`wsl_transport_probe.cu`](../../../tools/tp2/wsl_transport_probe.cu) checks changing payloads on both
 devices eagerly and across repeated cross-device CUDA Graph replays. It compares driver-managed
 UVA staging, explicit pinned D2H/H2D, event-ordered mapped-memory kernels, and GPU-only mapped
 two-epoch packets. The CPU does not access live mailboxes. All four routes passed the initial

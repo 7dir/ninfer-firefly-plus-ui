@@ -1,90 +1,98 @@
-# fly documentation
+# Документация fly
 
-**fly** is short for **Firefly** (萤火虫). The commands retain their `ninfer` prefix and models use the `.ninfer` format.
+**fly** — сокращение от **Firefly**. Команды сохраняют префикс `ninfer`, модели используют
+формат `.ninfer`.
 
-Start with the [project README](../README.md) or [中文文档](../README.zh-CN.md) for the
-recommended QUASAR NVFP4 text profile, local two-V100 measurements, historical llama.cpp
-comparison, CUDA 12.8 build and API launch. Other hardware and experiments have separate guides.
+Начните с [корневого README](../README.md) или [中文文档](../README.zh-CN.md). Индекс сгруппирован
+по блокам; замеры и бенчмарки вынесены в [`tests/measurements/`](../tests/measurements/).
 
-## User guides
+## Общее
 
-| Document | Purpose |
+| Документ | Назначение |
 |---|---|
-| [CLI](cli.md) | text, chat-history, image/video input, output streams, sampling, MTP, dual-GPU (`--tp 2`) execution, and common runtime options |
-| [HTTP serving](serving.md) | OpenAI Responses/Chat Completions, Anthropic Messages, state, streaming, token counting, authentication, tool calls, dual-GPU serving, and YaRN extended context |
-| [TUI / 终端启动器](tui.md) | SSH/local terminal API launch, explicit model/device selection, MTP/DFlash presets, live logs and owned-process stop |
-| [Docker](docker.md) | CUDA 12.8 / V100 image, QUASAR and Qwen4 artifact downloads, custom model URLs, persistent settings and default TUI |
-| [PyQt / Web 控制台](gui.md) | 图形化启动/停止 API、TP/设备、上下文/KV、MTP/DFlash、缓存、并发和采样参数 |
-| [QUASAR performance](performance.md) | local 85K code, concurrent throughput, DFlash JSONL, task matrix, numerical limits and partial GPQA |
-| [llama.cpp / LM Studio](llama-comparison.md) | historical same-Q4_K_M controls and comparison conditions |
-| [TP4 / NVLink](tp4.md) | separate four-V100 host, official NVFP4/native FP8, API and 1Cat controls |
-| [WSL2](wsl/README.md) | experimental V100 TP2 deployment, measured bottlenecks and 0.2.0 adaptation work |
-| [Other V100 measurements](performance-v100.md) | official NVFP4, Q4_K_M, transport and prefix-cache controls |
-| [RAM-KV / PP2 experiments](experiments.md) | approximate retrieval and layer-pipeline measurements |
-| [Alternative models / Vision](alternatives.md) | Q4_K_M conversion and opt-in official-NVFP4 Vision |
-| [V100 implementation](v100-implementation.md) | kernel, transport and verification details |
-| [V100 decode research / 项目调研](v100-decode-survey.md) | public V100 projects, kernel sources, and prioritized candidates for further decode optimization |
-| [Source-checkpoint quality](model-quality.md) | public QUASAR quality comparisons and limitations |
-| [Inherited upstream performance](performance-upstream.md) | other hardware/models, concurrent decode and extended context |
-| [CLI examples](../examples/cli/) | committed text, multimodal, thinking, long-decode, and long-context inputs |
+| [CLI](general/cli.md) | текст, история чата, image/video ввод, потоки вывода, семплирование, MTP, dual-GPU (`--tp 2`) и общие runtime-опции |
+| [HTTP serving](general/serving.md) | OpenAI Responses/Chat Completions, Anthropic Messages, состояние, стриминг, подсчёт токенов, аутентификация, tool calls, dual-GPU serving и YaRN расширенный контекст |
+| [Предсобраннный пакет](general/prebuilt.md) | бандл runtime-зависимостей Linux SM70, требования и воспроизведение |
+| [Альтернативные модели / Vision](general/alternatives.md) | конвертация Q4_K_M и opt-in official-NVFP4 Vision |
 
-The executable `--help` output is the exact source for command-line option spelling and defaults.
+## Архитектура
 
-## Model artifacts
+| Документ | Назначение |
+|---|---|
+| [Реализация V100](architecture/v100-implementation.md) | ядра, транспорт и детали верификации |
+| [Исследование V100 decode](architecture/v100-decode-survey.md) | публичные V100-проекты, источники ядер и приоритетные кандидаты дальнейшей оптимизации decode |
+| [TP4 / NVLink](architecture/tp4.md) | отдельный хост на четыре V100, official NVFP4/native FP8, API и 1Cat controls |
 
-| Model | Weights | Download | Versioned model card source |
-|---|---|---|---|
-| Qwen4-35B-A3B (TP2 and TP4 native MTP4) | NVFP4 / W8G128 / W16 / FC32 | [Hugging Face](https://huggingface.co/tuxjhtd/Qwen4-35B-A3B-NVFP4-NInfer) | [configuration and quality scope](qwen4-release.md); requires a Qwen4-capable build |
-| Qwen3.8-27B (recommended Text/Vision profile) | `quasar-nvfp4` | [QUASAR v3](https://huggingface.co/MirkoCovizzi/Qwen3.8-27B-QUASAR-NVFP4-NInfer/tree/v3) | [source quality](model-quality.md); Text/MTP/DFlash; optional TP2/TP4 Vision with None/MTP |
-| Qwen3.6-27B | `groupwise-int` | [Hugging Face](https://huggingface.co/neroued/Qwen3.6-27B-NInfer) | [published model card](https://huggingface.co/neroued/Qwen3.6-27B-NInfer) |
-| Qwen3.6-27B | `nvfp4` | [Hugging Face](https://huggingface.co/neroued/Qwen3.6-27B-nvfp4-NInfer) | [published model card](https://huggingface.co/neroued/Qwen3.6-27B-nvfp4-NInfer) |
-| Qwen3.8-27B | `groupwise-int` | [Hugging Face](https://huggingface.co/neroued/Qwen3.8-27B-NInfer) | [model card](../model-cards/Qwen3.8-27B-NInfer/README.md) |
-| Qwen3.8-27B | `nvfp4` | [Hugging Face](https://huggingface.co/neroued/Qwen3.8-27B-nvfp4-NInfer) | [model card](../model-cards/Qwen3.8-27B-nvfp4-NInfer/README.md) |
-| Qwen3.8-27B | `gguf-q4-k-m` (local V100 profile) | generated locally as `qwen3_8_27b_q4_k_m.ninfer` | Text/MTP only; embedded Vision objects are validation-only |
-| Qwen3.6-35B-A3B | `groupwise-int` | [Hugging Face](https://huggingface.co/neroued/Qwen3.6-35B-A3B-NInfer) | [published model card](https://huggingface.co/neroued/Qwen3.6-35B-A3B-NInfer) |
+## Справочники maintainer
 
-## Repository-local guides
+Активные справочники в [`architecture/maintainer/`](architecture/maintainer/) фиксируют текущие
+архитектурные, модельные, артефактные и maintenance-контракты. Это не дополнительные пользовательские
+сценарии и не устанавливаемая API-документация.
+
+Runtime и Op:
+
+- [Архитектура масштабной concurrent-inference](architecture/maintainer/concurrent-inference-architecture.md)
+- [Paged KV context storage, владение и модель ёмкости](architecture/maintainer/paged-kv-cache.md)
+- [Op admission, контракты, владение, квалификация и правила производительности](architecture/maintainer/op-development.md)
+- [ReplaySSM GDN технический справочник](architecture/maintainer/replayssm-gdn.md)
+- [Dual-GPU (TP2) execution и YaRN 1M context](architecture/maintainer/tp2-yarn-1m.md)
+- [Linear benchmark contract и зарегистрированные наборы](architecture/maintainer/linear-benchmark.md)
+
+Артефакты и модели:
+
+- [Контейнер артефакта fly](architecture/maintainer/artifact-container.md)
+- [Числовые форматы персистентных тензоров](architecture/maintainer/tensor-formats.md)
+- [Раскладки персистентного хранилища](architecture/maintainer/storage-layouts.md)
+- [Семантика модели Qwen3.6-27B](architecture/maintainer/qwen3.6-27b-model.md)
+- [Контракты артефакта Qwen3.6-27B, включая NVFP4](architecture/maintainer/qwen3.6-27b-artifact.md)
+- [Контракты артефакта Qwen3.8-27B, включая NVFP4 target](architecture/maintainer/qwen3.8-27b-artifact.md)
+- [Семантика модели Qwen3.6-35B-A3B](architecture/maintainer/qwen3.6-35b-a3b-model.md)
+- [Контракты артефакта Qwen3.6-35B-A3B](architecture/maintainer/qwen3.6-35b-a3b-artifact.md)
+
+## Модели
+
+| Документ | Назначение |
+|---|---|
+| [Поддерживаемые модели](models/supported.md) | авторитетный список зарегистрированных идентичностей `<model_id>/<weights_id>` |
+| [Качество исходных чекпоинтов](models/model-quality.md) | публичные сравнения качества QUASAR и ограничения |
+| [Релиз Qwen4](models/qwen4-release.md) | пресеты, результаты TP2/TP4 MTP и ограничения качества |
+
+## Железо
+
+| Документ | Назначение |
+|---|---|
+| [Оптимизации под железо](hardware/optimization.md) | TP2/TP4 tensor parallelism, INT8 group-64 KV-кэш, CUDA Graphs, MTP/DFlash speculative decoding |
+
+## GUI
+
+| Документ | Назначение |
+|---|---|
+| [PyQt / Web консоль](gui/gui.md) | графический запуск/остановка API, TP/устройства, контекст/KV, MTP/DFlash, кэш, конкурентность и параметры семплирования |
+| [TUI / терминальный лаунчер](gui/tui.md) | запуск API по SSH/локально, явный выбор модели/устройства, MTP/DFlash пресеты, живые логи и остановка owned-процесса |
+
+## Развёртывание
+
+| Документ | Назначение |
+|---|---|
+| [Docker](deployment/docker.md) | образ CUDA 12.8 / V100, загрузка QUASAR и Qwen4 артефактов, произвольные model URL, постоянные настройки и TUI по умолчанию |
+| [WSL2](deployment/wsl/README.md) | экспериментальное V100 TP2 развёртывание, измеренные узкие места и работа адаптации 0.2.0 |
+
+## Замеры (в tests/)
+
+| Документ | Назначение |
+|---|---|
+| [QUASAR performance](../tests/measurements/performance.md) | локальный 85K код, concurrent throughput, DFlash JSONL, task matrix, численные ограничения и частичный GPQA |
+| [Другие замеры V100](../tests/measurements/performance-v100.md) | official NVFP4, Q4_K_M, transport и prefix-cache controls |
+| [Наследованный upstream performance](../tests/measurements/performance-upstream.md) | другое железо/модели, concurrent decode и расширенный контекст |
+| [llama.cpp / LM Studio](../tests/measurements/llama-comparison.md) | исторические same-Q4_K_M controls и условия сравнения |
+| [RAM-KV / PP2 эксперименты](../tests/measurements/experiments.md) | approximate retrieval и layer-pipeline измерения |
+
+## Справочники репозитория
 
 - [Benchmarks](../bench/README.md)
 - [Tests](../tests/README.md)
 - [Maintainer tools](../tools/README.md)
 - [Capability evaluation](../eval/README.md)
+- [CLI examples](../examples/cli/) — зафиксированные text, multimodal, thinking, long-decode и long-context входы
 
-## Maintainer references
-
-The active references under [`maintainer/`](maintainer/) record current architecture, model,
-artifact, and maintenance contracts. These files are not additional user workflows or installed
-API documentation.
-
-Runtime and Op references:
-
-- [Small-scale concurrent inference architecture](maintainer/concurrent-inference-architecture.md)
-- [Paged KV context storage, ownership, and capacity model](maintainer/paged-kv-cache.md)
-- [Op admission, contracts, ownership, qualification, and performance rules](maintainer/op-development.md)
-- [ReplaySSM GDN technical reference](maintainer/replayssm-gdn.md)
-- [Dual-GPU (TP2) execution and YaRN 1M context](maintainer/tp2-yarn-1m.md)
-- [Linear benchmark contract and registered suites](maintainer/linear-benchmark.md)
-
-Artifact and model references:
-
-- [fly artifact container](maintainer/artifact-container.md)
-- [Persistent tensor numeric formats](maintainer/tensor-formats.md)
-- [Persistent storage layouts](maintainer/storage-layouts.md)
-- [Qwen3.6-27B model semantics](maintainer/qwen3.6-27b-model.md)
-- [Qwen3.6-27B artifact contracts, including NVFP4](maintainer/qwen3.6-27b-artifact.md)
-- [Qwen3.8-27B artifact contracts, including the NVFP4 target](maintainer/qwen3.8-27b-artifact.md)
-- [Qwen3.6-35B-A3B model semantics](maintainer/qwen3.6-35b-a3b-model.md)
-- [Qwen3.6-35B-A3B artifact contracts](maintainer/qwen3.6-35b-a3b-artifact.md)
-
-Pending implementation work:
-
-- [Softmax Attention organization and migration](maintainer/softmax-attention.md) describes the
-  single target state for an unfinished source and public-contract cutover; it is not the current
-  implementation map.
-
-- [Linux V100 prebuilt package](prebuilt.md): bundled runtime dependencies, requirements and reproduction.
-- [Docker](docker.md): default QUASAR download/TUI and custom model URLs.
-
-The experimental Qwen4 trial supports text, native GPU image/video, function tools and MTP through the Engine and HTTP serving route. See the [active adaptation reference](qwen4-release.md) for qualification and the [launcher guide](gui.md) for the 27B / 35B selector.
-
-The [Qwen4 v0.4.2 release report](qwen4-release.md) collects the TP2 and TP4 MTP 1208 results, the five-mode 2K/85K matrix, adaptive full completions and concurrency limits.
+Исполняемый `--help` вывод — точный источник для написания опций командной строки и значений по умолчанию.

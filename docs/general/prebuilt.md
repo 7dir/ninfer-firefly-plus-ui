@@ -8,7 +8,7 @@ Qwen4 TP2 MTP 1208 supports CPU Vision, prefix history and a 1M logical context 
 It additionally includes Qwen4 TP4 native DF2-7, adaptive MTP4/DF2 and eight-lane
 text execution. Fresh 35B settings select MTP4 for indexed FC32 artifacts with offline controls and fixed DF2 for W16 companion artifacts. [Artifact requirements and measurements](https://github.com/tuxKOH/ninfer-v100xN/blob/v0.4.2/docs/qwen4-release.md).
 Model weights, the NVIDIA driver, Python and Qt are separate downloads.
-[TP4 measurements and Vision validation](tp4.md)
+[TP4 measurements and Vision validation](../architecture/tp4.md)
 Concurrent requests share the configured KV capacity; 180000 tokens admit only two
 85000-input / 512-output requests at a time. Additional requests queue.
 

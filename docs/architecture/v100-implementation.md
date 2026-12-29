@@ -19,7 +19,7 @@
   CTA. Original normal/fast scale profiles and BF16 Op boundaries remain. This replaces some
   former T>32 CUTLASS calls and can change their output/acceptance. Independent FP64 oracles
   and real C2/C4/C8 Graph/eager MTP4 checks qualify the route; see the
-  [concurrency measurements](performance.md#tp2-concurrent-packed-batch-decode-2026-11-02).
+  [concurrency measurements](../../tests/measurements/performance.md#tp2-concurrent-packed-batch-decode-2026-11-02).
 - **Long-context decode:** the split-KV attention reducer shares softmax weights and reads eight
   split vectors cooperatively, then accumulates in the original FP32 order. It retains every
   history token, the same KV format and the same partial-output precision. The INT8 attention
@@ -33,14 +33,14 @@
   after mixed measurements. The optional long profile now uses the QPN verifier described below.
   The public GQA suite includes an 85K fragmented-page append/cached comparison against its
   independent FP64 oracle, exact cache/scale checks and allocation/input guards. Local throughput
-  and the scope of exact comparisons are recorded in [performance.md](performance.md).
+  and the scope of exact comparisons are recorded in [performance.md](../../tests/measurements/performance.md).
 - **TP2 NVFP4 row outputs:** narrow SM70 projections use the existing staging planes for
   contributions and reduce directly into the residual destinations. The rank-0 epilogue preserves
   BF16 projection rounding before residual addition; separate residual-add and reduction-copy
   launches are removed. Direct P2P/DMA collectives, both real row-shard shapes, changed-input
   Graph replay, independent FP64 and real-model MTP4 state checks pass. Subsequent packet push, norm handoff, exact GDN fusion and related changes reach
   198.105 / 198.097 committed wall tok/s at 85K/MTP4 after the final packed-MTP W8 step.
-  The user ended the search below 200. See [performance.md](performance.md).
+  The user ended the search below 200. See [performance.md](../../tests/measurements/performance.md).
 - **Experimental numerical decode:** `--volta-fast-decode` explicitly enables packed NVFP4
   parents with FP32 scale-after-reduction and packed MTP W8 GEMV/QPN arithmetic. It is
   default-off and limited to QUASAR SM70 TP2 Text/None/MTP. The normal route retains
@@ -56,7 +56,7 @@
   retained. The current combined 85K MTP4 whole-request result is
   198.105 / 198.097 committed wall tok/s; no more candidate sweeps are planned. The latest FP32 proposal Op changes drafts, preserves all 513 measured target IDs, and passes renewed whole-model Graph/eager state qualification. Its current 25-point full-vocabulary comparison matches every argmax but
   fails the near-lossless bounds. It remains default-off; see the
-  [current numerical and performance evidence](performance.md#quasar-v3-mtp4-five-query-qpn-verifier-2026-10-18).
+  [current numerical and performance evidence](../../tests/measurements/performance.md#quasar-v3-mtp4-five-query-qpn-verifier-2026-10-18).
   The older GPQA comparison does not qualify this arithmetic profile.
 - **DFlash sliding-window attention:** the Volta path uses FP32 split numerators and a warp-per-row
   route once enough rows are in flight; direct tiny windows retain the CTA route. The supported
@@ -78,7 +78,7 @@
   Complete layers are split 32/32; chronological prefill chunks run on two stages, while
   decode visits both stages serially. Text/None/MTP and prefix reuse are supported for one
   request; optional sparse RAM-KV is supported, but Vision and DFlash are not. TP2 remains the default recommended route.
-  See [the matched pipeline evaluation](experiments.md#experimental-pp2-layer-pipeline).
+  See [the matched pipeline evaluation](../../tests/measurements/experiments.md#experimental-pp2-layer-pipeline).
 - **Volta TP2 residuals:** Q5 row shards now select executable SM70 SIMT, fused MMA, or CUTLASS
   routes with the actual peak workspace reserved. BF16 row shards use the SM70 CUTLASS route.
   Both paths pass their independent FP64 operator checks and the two-card composition tests.

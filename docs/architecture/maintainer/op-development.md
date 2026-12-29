@@ -5,7 +5,7 @@ qualifying, and measuring NInfer Ops. An **Op** is a semantic execution contract
 **kernel** is one implementation, or one stage of an implementation, of an Op.
 
 Repository-wide product scope, numerical principles, and evidence requirements remain in
-[`AGENTS.md`](../../AGENTS.md). When this document and a concrete Op contract differ about that
+[`AGENTS.md`](../../../AGENTS.md). When this document and a concrete Op contract differ about that
 Op's represented inputs, formula, supported domain, or observable effects, the contract in
 `include/ninfer/ops/` is the concrete authority and the inconsistency must be resolved.
 
@@ -23,9 +23,9 @@ The remaining authorities are:
 
 - `include/ninfer/ops/<family>.h` — the formula, represented inputs, supported domain, outputs,
   state effects, alias rules, and workspace contract of a concrete Op;
-- [`tests/README.md`](../../tests/README.md) — test organization, commands, and common reporting
+- [`tests/README.md`](../../../tests/README.md) — test organization, commands, and common reporting
   mechanisms;
-- [`bench/README.md`](../../bench/README.md) — benchmark executables, command lines, fixtures, and
+- [`bench/README.md`](../../../bench/README.md) — benchmark executables, command lines, fixtures, and
   measurement behavior;
 - family-specific maintainer references — current family design that cannot be expressed in its
   contract header.
@@ -357,7 +357,7 @@ Enforce the boundary in code and build ownership:
 
 Semantic Op tests live under `tests/ops/` and invoke the public contract independently of model call
 order. They link the Op layer and required L0 libraries rather than a target package. Commands and
-common reporting behavior belong in [`tests/README.md`](../../tests/README.md).
+common reporting behavior belong in [`tests/README.md`](../../../tests/README.md).
 
 ### 6.1 Oracle
 
@@ -422,7 +422,7 @@ of its complete affected domain; one failing implementation is not sufficient ju
 An Op microbenchmark measures the public semantic operation at an exact shape, format, layout,
 extent, device/toolchain, and stated cache and timing condition. It is implementation evidence, not
 a correctness oracle or proof of end-to-end improvement. Commands and executable-specific behavior
-belong in [`bench/README.md`](../../bench/README.md).
+belong in [`bench/README.md`](../../../bench/README.md).
 
 A long-lived Op benchmark calls the public contract and, when applicable, its public workspace
 capacity query. It does not include private implementation headers, call private launchers, expose

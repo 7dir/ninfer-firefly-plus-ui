@@ -148,7 +148,7 @@ x = x + o_projection(a)
 Prefill appends all K/V columns and evaluates causal attention for the chunk. Decode appends one
 column and attends over the resident prefix. KV storage may be BF16 or INT8-G64. The exact runtime
 cache codec and the common ideal attention oracle are defined by the repository-internal
-[`gqa_attention.h`](../../include/ninfer/ops/gqa_attention.h) contract. Both cache formats and their
+[`gqa_attention.h`](../../../include/ninfer/ops/gqa_attention.h) contract. Both cache formats and their
 optimized compute profiles are judged by that one oracle construction rather than by
 implementation-mirroring references.
 

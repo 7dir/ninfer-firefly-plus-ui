@@ -51,7 +51,7 @@ env LD_LIBRARY_PATH="$PWD/build/_deps/install/lib:/usr/local/cuda-12.8/lib64${LD
 This disables Engine prefix reuse for all requests on this server, including text. It does not
 disable the separate immutable-media preprocessing cache. The recommended QUASAR text profile
 keeps prefix reuse. See [multimodal requests](serving.md#multimodal-request) and
-[known Vision test limitation](../tests/README.md#experimental-tp2-vision-status).
+[known Vision test limitation](../../tests/README.md#experimental-tp2-vision-status).
 
 ## DSpine live proposal experiment
 
@@ -74,7 +74,7 @@ The W8 conversion changes draft arithmetic. A CUDA Graph can replay the five dra
 layers from a persistent FP16 KV ring while the target runs eagerly. Decode timing
 includes draft, target verification and state commit. The socket reference includes
 its additional transport cost.
-[Measured comparison](performance.md#tp2-and-tp4-speculative-decode-comparison).
+[Measured comparison](../../tests/measurements/performance.md#tp2-and-tp4-speculative-decode-comparison).
 
 To reproduce, build NInfer with CUDA 12.8 and `sm_70` first. Use a PyTorch CUDA
 environment with Volta support, NumPy and safetensors for the worker. The draft directory

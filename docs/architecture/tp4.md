@@ -78,7 +78,7 @@ to accommodate two ranks per GPU. Passing runs took 26–27 s each, including mo
 On the native 4 × 16 GB NVLink host, TP4 with fast decode, long attention and GPU
 Vision starts at 262,144 context. The four-lane profile resolves 721,408 shared KV
 tokens with automatic sizing and completes four image requests. These are functional
-checks. [Hardware profiles](gui.md#按硬件生成配置).
+checks. [Hardware profiles](../gui/gui.md#按硬件生成配置).
 
 ## v0.3.0 8K C8 release check
 
@@ -95,7 +95,7 @@ Two-run means differ by +8.2% for steady decode and +7.8%
 for the full-batch interval. NInfer measures executor rounds at actual batch size eight.
 1Cat measures engine-core steps. NInfer uses BF16 activations with INT8 group-64 KV,
 while 1Cat uses FP16 activations with E4M3 KV. See the [timing method](#quasar-mtp4-against-1cat-154)
-and [single-request matrix](performance.md#v030-tp4-single-request-decode-matrix).
+and [single-request matrix](../../tests/measurements/performance.md#v030-tp4-single-request-decode-matrix).
 
 ## QUASAR MTP4 against 1Cat 1.5.4
 
@@ -280,7 +280,7 @@ QUASAR TP4 Text/MTP4 now has qualified C2/C4/C8 batched projections, packet/norm
 short-context batch attention and per-request GDN record/norm. The complete 2K/85K coding
 task matrix includes TP4, NVLink TP2, local PCIe P2P TP2 and the same-host
 **1Cat 1.5.2 / QUASAR NVFP4 / MTP4** control, refreshed on 2026-11-08.
-See [results, acceptance, actual batch and numerical limits](performance.md#tp4-concurrent-packed-batch-decode-2026-11-05).
+See [results, acceptance, actual batch and numerical limits](../../tests/measurements/performance.md#tp4-concurrent-packed-batch-decode-2026-11-05).
 The binary and Docker assets use this same implementation.
 
 For the benchmark's bounded concurrency configuration:
@@ -308,7 +308,7 @@ the same four-card 16 GB NVLink host, driver 570.211.01 and unchanged 300 W limi
 All eight **2048/85000 input × C1/C2/C4/C8** cases use the published complete coding
 prompt IDs, greedy MTP4, exactly 512 output tokens per request and disabled prefix caching.
 This replaces the active 1.5.1/AWQ concurrency comparison; it is not a version-only A/B.
-The [full matrix and chart](performance.md#tp4-concurrent-packed-batch-decode-2026-11-05)
+The [full matrix and chart](../../tests/measurements/performance.md#tp4-concurrent-packed-batch-decode-2026-11-05)
 separate executor-round, common HTTP window and whole-wave timings.
 
 Two 2K/C8 waves measure **549.956 / 552.957 HTTP common-window tok/s**, mean
@@ -371,7 +371,7 @@ not a new paired software or equal-quality A/B. The saved report is
 
 ## v0.2.0 serving: 256K context and 128K output
 
-Use the Linux SM70 release package, or the equivalent [Docker image](docker.md).
+Use the Linux SM70 release package, or the equivalent [Docker image](../deployment/docker.md).
 The following starts QUASAR TP4 Text/MTP4, enables both experimental numerical profiles,
 and defaults to non-thinking generation:
 
@@ -898,7 +898,7 @@ task and assistant suffix. Mean ± sample standard deviation:
 All repetitions reproduce all 513 output IDs and speculative counters, with no EOS/EOG in the measured window.
 These fixed coding windows are performance measurements, not scored complete solutions or a
 matched motherboard/NVLink A/B. Reports reside on that machine under
-`results/tp2-nvlink/`; [bench_tp.py](../tools/v100/bench_tp.py) runs the occupancy, capacity and
+`results/tp2-nvlink/`; [bench_tp.py](../../tools/v100/bench_tp.py) runs the occupancy, capacity and
 plain-decode matrices sequentially through `ninfer_bench`.
 
 Capacity-only sweep: the same **512-token input**, chunk 1024, MTP3, two repetitions and
@@ -990,7 +990,7 @@ curl http://127.0.0.1:6200/health
 For a graphical launcher, run `bash tools/v100/ninfer-gui.sh`. The PyQt console exposes the
 artifact, TP/device mapping, context/KV capacity, prefill chunk, MTP/DFlash draft window,
 CUDA Graph/prefix reuse, concurrency, output limit and sampling defaults, while validating
-unsupported combinations before starting `ninfer-serve`. See [`docs/gui.md`](gui.md).
+unsupported combinations before starting `ninfer-serve`. See [`docs/gui/gui.md`](../gui/gui.md).
 
 **NVFP4 and native block-128 FP8 TP4 model/state gates, prefix replay, occupancy/capacity
 controls and the TP4 HTTP deployment are complete.**

@@ -33,7 +33,7 @@ TP2 通信/归一化、NVFP4 QPN 调度、GDN value tile 和固定 MTP4 历史�
 
 2026-10-21 用户在恢复设备后重新开启 QUASAR TP2 的 prefill/decode 优化；2026-10-22
 将交付范围收敛为六项 decode 试验，继续固定 MTP4，不以达到 200 或 250 tok/s 为完成条件。
-以下停止说明记录上轮收尾；新结果见[性能记录](performance.md)。
+以下停止说明记录上轮收尾；新结果见[性能记录](../../tests/measurements/performance.md)。
 
 用户决定仅完成当前 MTP W8 布局/分区试验，此后停止追逐 200 tok/s；未达到不再启动下一轮优化。
 最终保留 **198.105 / 198.097 tok/s**（均值 198.101），未达 200 后按用户要求停止新候选。
@@ -59,7 +59,7 @@ TP2 通信/归一化、NVFP4 QPN 调度、GDN value tile 和固定 MTP4 历史�
 
 ### 六项 decode 试验（2026-10-22）
 
-六项均已实现候选并进行本机 85K/MTP4 测量，详见[完整结果与验证范围](performance.md#six-quasarmtp4-decode-trials-2026-10-22)。
+六项均已实现候选并进行本机 85K/MTP4 测量，详见[完整结果与验证范围](../../tests/measurements/performance.md#six-quasarmtp4-decode-trials-2026-10-22)。
 本轮重新测得基线 196.938 / 197.062 tok/s；保留的 MTP argmax/remap 尾部融合为
 197.062 / 197.318，513 个输出 IDs 和全部接受计数不变，尚不能认定整机提速。
 attention 预取 188.754、TP2 packet 向量化 193.073、QPN split-4 191.874，均未采用。
@@ -93,7 +93,7 @@ QPN 和 packet 变体均在第 130 个输出首次发生差异，因此也不作
 的 normal/longfast、greedy/mixed Graph/eager 完整输出及投机计数检查均通过。
 T>32 的旧 CUTLASS 路径与新 batch 归约不同，八并发实测已出现输出/acceptance 差异；
 不能称为逐位无损，也不能把全部吞吐变化归因于纯 kernel 时间。当前组合未跑新 GPQA。
-[前后吞吐、共同 decode 窗口与完整条件](performance.md#tp2-concurrent-packed-batch-decode-2026-11-02)。
+[前后吞吐、共同 decode 窗口与完整条件](../../tests/measurements/performance.md#tp2-concurrent-packed-batch-decode-2026-11-02)。
 
 1Cat 文档中的 C1/C4/C8 为 159.324/429.134/624.863 tok/s，扩展倍率约 2.69×/3.92×，
 但它使用四张 32 GB V100、TP4、DFlash2 q7、FP16/E4M3 KV、32K 输入及 client all-live 窗口；
@@ -122,7 +122,7 @@ T>32 的旧 CUTLASS 路径与新 batch 归约不同，八并发实测已出现�
 此前 1.5.1 并发对照使用 AWQ INT4，不能将跨模型的差别归为纯版本提速。
 1Cat 使用 HTTP SSE token IDs 计数，NInfer 的 executor-round 与 all-live sampled 另列。
 它们可提供同机速度与扩展参考，不能称为同质量、同算术或相同计时面的胜负。
-条件、结果与图表见[TP4 并发测量](performance.md#tp4-concurrent-packed-batch-decode-2026-11-05)。
+条件、结果与图表见[TP4 并发测量](../../tests/measurements/performance.md#tp4-concurrent-packed-batch-decode-2026-11-05)。
 
 采用项通过独立算子 oracle 后还须经过真实模型并发 Graph/eager、投机计数与提交状态检查；
 数值组合没有新 GPQA。W8 proposal/head、长上下文 batch attention 和进一步的通信/投影调度仍保留
@@ -174,24 +174,24 @@ TP4 residual/collective/RMSNorm 融合继续列为低优先级待优化：必须
 
 ## 2. 本地实现读到了什么
 
-调研阶段检查当前工作区文件，包括已有未提交修改；没有复原或覆盖这些修改。阅读了 README、V100 实现/性能文档，以及下表对应代码。调研阶段未启动模型；随后按 QUASAR 优先级进行的实现和本机测量见 [V100 实现](v100-implementation.md) 与 [性能记录](performance.md)。
+调研阶段检查当前工作区文件，包括已有未提交修改；没有复原或覆盖这些修改。阅读了 README、V100 实现/性能文档，以及下表对应代码。调研阶段未启动模型；随后按 QUASAR 优先级进行的实现和本机测量见 [V100 实现](v100-implementation.md) 与 [性能记录](../../tests/measurements/performance.md)。
 
 | 方向 | 本地现状和入口 | 仍然保留的研究方向 |
 |---|---|---|
-| NVFP4 小矩阵 | [`nvfp4_volta_qpn_gemm.cuh`](../src/ops/linear/nvfp4/nvfp4_volta_qpn_gemm.cuh)、[launcher](../src/ops/linear/nvfp4/nvfp4_volta_qpn_gemm.cu)；已有 QPN、split-K/累加链及部分 FP16 activation 预转换 | 比较真实 TP2 几何上的取数、解码、寄存器寿命、输出融合及各宽度调度，不能把 QPN2 当作尚未引入的新功能 |
-| FP8/W8 投影和词表 | [`fp8_volta_qpn_gemm.cuh`](../src/ops/linear/fp8/fp8_volta_qpn_gemm.cuh)、[`w8_volta_qpn_gemm.cuh`](../src/ops/linear/w8/w8_volta_qpn_gemm.cuh) | 继续比较一份权重服务多个 query、输入转换复用、精确 top-1 输出与采样路径的完整成本 |
-| Q4_K_M | [`ggml_k.cu`](../src/ops/linear/ggml_k/ggml_k.cu)；T=1..4 走直接解包 SIMT GEMV，T=5..16 走 WMMA 小矩阵，宽 prefill 可走 CUTLASS | **它并没有自动获得 groupwise Q4/NVFP4 的全部 QPN 优化。** MTP3 主要涉及的窄行路径值得单独优化 |
-| INT8 attention | [`gqa_attention_decode.cu`](../src/ops/launcher/gqa_attention_decode.cu)、[SIMT](../src/ops/kernel/gqa_attention_decode_i8.cuh)、[Volta TC](../src/ops/kernel/gqa_attention_decode_i8_tc_volta.cuh) | 已有 QK 共享、QPN/TC、协同解包与分区归约；仍比较 K/V load 重叠、跨 GQA head 复用、寄存器与 split 代价 |
-| GDN | [`recurrent.cuh`](../src/ops/linear_attention/gated_delta_net/recurrent.cuh)、[`gdn_input_proj/`](../src/ops/gdn_input_proj/) | 调整 value tile、合并 norm/cast/小投影/快照写入，保持 FP32 持久状态与 commit/rollback 正确 |
-| TP2 通信 | [`allreduce.cu`](../src/ops/common/allreduce.cu)、[peer kernel](../src/ops/kernel/allreduce.cuh)；小 SM70 P2P 消息已有直接 peer-read 求和 | pull/push/本地 staging 的实际轮次代价、事件依赖、与生产者/消费者的可行融合 |
-| MTP/Graph | [`mtp_impl.h`](../src/targets/qwen3_6/impl/runtime/mtp_impl.h)、[`program_impl.h`](../src/targets/qwen3_6/impl/runtime/program_impl.h)、[`decode_graph.cpp`](../src/core/decode_graph.cpp) | 草稿数与接受长度的收益模型、尾轮/部分提交的图覆盖、减少重复准备和主机同步 |
-| DFlash | [`dflash_impl.h`](../src/targets/qwen3_6/impl/runtime/dflash_impl.h) 与共享投机调度 | 继续优化 drafter/selector/context 更新/target verify 的完整闭环；不能只优化 target 矩阵 |
+| NVFP4 小矩阵 | [`nvfp4_volta_qpn_gemm.cuh`](../../src/ops/linear/nvfp4/nvfp4_volta_qpn_gemm.cuh)、[launcher](../../src/ops/linear/nvfp4/nvfp4_volta_qpn_gemm.cu)；已有 QPN、split-K/累加链及部分 FP16 activation 预转换 | 比较真实 TP2 几何上的取数、解码、寄存器寿命、输出融合及各宽度调度，不能把 QPN2 当作尚未引入的新功能 |
+| FP8/W8 投影和词表 | [`fp8_volta_qpn_gemm.cuh`](../../src/ops/linear/fp8/fp8_volta_qpn_gemm.cuh)、[`w8_volta_qpn_gemm.cuh`](../../src/ops/linear/w8/w8_volta_qpn_gemm.cuh) | 继续比较一份权重服务多个 query、输入转换复用、精确 top-1 输出与采样路径的完整成本 |
+| Q4_K_M | [`ggml_k.cu`](../../src/ops/linear/ggml_k/ggml_k.cu)；T=1..4 走直接解包 SIMT GEMV，T=5..16 走 WMMA 小矩阵，宽 prefill 可走 CUTLASS | **它并没有自动获得 groupwise Q4/NVFP4 的全部 QPN 优化。** MTP3 主要涉及的窄行路径值得单独优化 |
+| INT8 attention | [`gqa_attention_decode.cu`](../../src/ops/launcher/gqa_attention_decode.cu)、[SIMT](../../src/ops/kernel/gqa_attention_decode_i8.cuh)、[Volta TC](../../src/ops/kernel/gqa_attention_decode_i8_tc_volta.cuh) | 已有 QK 共享、QPN/TC、协同解包与分区归约；仍比较 K/V load 重叠、跨 GQA head 复用、寄存器与 split 代价 |
+| GDN | [`recurrent.cuh`](../../src/ops/linear_attention/gated_delta_net/recurrent.cuh)、[`gdn_input_proj/`](../../src/ops/gdn_input_proj/) | 调整 value tile、合并 norm/cast/小投影/快照写入，保持 FP32 持久状态与 commit/rollback 正确 |
+| TP2 通信 | [`allreduce.cu`](../../src/ops/common/allreduce.cu)、[peer kernel](../../src/ops/kernel/allreduce.cuh)；小 SM70 P2P 消息已有直接 peer-read 求和 | pull/push/本地 staging 的实际轮次代价、事件依赖、与生产者/消费者的可行融合 |
+| MTP/Graph | [`mtp_impl.h`](../../src/targets/qwen3_6/impl/runtime/mtp_impl.h)、[`program_impl.h`](../../src/targets/qwen3_6/impl/runtime/program_impl.h)、[`decode_graph.cpp`](../../src/core/decode_graph.cpp) | 草稿数与接受长度的收益模型、尾轮/部分提交的图覆盖、减少重复准备和主机同步 |
+| DFlash | [`dflash_impl.h`](../../src/targets/qwen3_6/impl/runtime/dflash_impl.h) 与共享投机调度 | 继续优化 drafter/selector/context 更新/target verify 的完整闭环；不能只优化 target 矩阵 |
 
 量化路径必须区分：本地 **groupwise Q4、GGUF Q4_K/Q6_K、NVFP4、W8、原生 block-FP8** 不是同一个 codec。Q4_K 的 scale/minimum 仿射解码也不能直接替换成对称 INT4 解码。
 
-前一轮的中间组合曾测得 **196.471 / 196.433 committed wall tok/s**（两次冷请求；85K 实际输入、180K capacity；当时组合通过整模型 Graph/eager MTP4 状态复验）。已接入 parent FP32 epilogue、输入投影 streaming、TP2 packet push、sum/RMSNorm 融合与跨层交接、MTP shortlist tiled argmax、GDN output activation staging、投影 epilogue 提前发布 packet、精确 split-10 controls 与 projection/conv/record 融合。随后又接入 packed KV vector16、输出投影 streaming、W8 byte-permute 和 FP32 proposal top-1。全部 513 输出 IDs 保持一致；FP32 proposal 将接受计数变为 390/486、122 rounds、零 fallback，此前为 389/490、123 rounds。parent epilogue 与 QPN5 会改变计算关联；组合的 25 点 default 对照为 argmax 25/25、min cosine 0.998831、max KL 0.001903，未过 near-lossless。后续精确组合保持这条测得轨迹，不能据此声称全局无损。FP32 proposal 会改变草稿选择，但不修改 target head/采样政策。W8 预转换整机 193.207，未确认收益，已恢复生产路径；该方向继续待优化。未跑新 GPQA。当前结果及历史阶段见 [performance.md](performance.md)；Q4_K_M 的原对照不能用这些 QUASAR 数字替代。
+前一轮的中间组合曾测得 **196.471 / 196.433 committed wall tok/s**（两次冷请求；85K 实际输入、180K capacity；当时组合通过整模型 Graph/eager MTP4 状态复验）。已接入 parent FP32 epilogue、输入投影 streaming、TP2 packet push、sum/RMSNorm 融合与跨层交接、MTP shortlist tiled argmax、GDN output activation staging、投影 epilogue 提前发布 packet、精确 split-10 controls 与 projection/conv/record 融合。随后又接入 packed KV vector16、输出投影 streaming、W8 byte-permute 和 FP32 proposal top-1。全部 513 输出 IDs 保持一致；FP32 proposal 将接受计数变为 390/486、122 rounds、零 fallback，此前为 389/490、123 rounds。parent epilogue 与 QPN5 会改变计算关联；组合的 25 点 default 对照为 argmax 25/25、min cosine 0.998831、max KL 0.001903，未过 near-lossless。后续精确组合保持这条测得轨迹，不能据此声称全局无损。FP32 proposal 会改变草稿选择，但不修改 target head/采样政策。W8 预转换整机 193.207，未确认收益，已恢复生产路径；该方向继续待优化。未跑新 GPQA。当前结果及历史阶段见 [performance.md](../../tests/measurements/performance.md)；Q4_K_M 的原对照不能用这些 QUASAR 数字替代。
 
-草稿窗口也要区分：Q4_K_M 验收配置最多三草稿；27B 产品契约上限为七，但当前工作区 [`config.h`](../src/targets/qwen3_6_27b/impl/config.h) 的 `kMaximumMtpDraftTokens` 为五。外部 q7/q15/B8 成绩不能直接当成本地可用配置。
+草稿窗口也要区分：Q4_K_M 验收配置最多三草稿；27B 产品契约上限为七，但当前工作区 [`config.h`](../../src/targets/qwen3_6_27b/impl/config.h) 的 `kMaximumMtpDraftTokens` 为五。外部 q7/q15/B8 成绩不能直接当成本地可用配置。
 
 ## 3. 三个主要抄考对象：具体抄哪里
 
@@ -340,7 +340,7 @@ TP4 residual/collective/RMSNorm 融合继续列为低优先级待优化：必须
 5.026 提高到 17.689 tok/s；该流整个 decode 区间从 22.894 提高到 24.044 tok/s。
 代价是后一个请求的 TTFT 增加 5.75 秒，整组吞吐下降约 0.5%。这不是单请求稳态
 decode 加速；两组输出 IDs 也有差异，未作无损或质量结论，未跑 GPQA。
-完整测量条件和限制见 [性能记录](performance.md#decode-service-during-another-requests-prefill-2026-10-22)。
+完整测量条件和限制见 [性能记录](../../tests/measurements/performance.md#decode-service-during-another-requests-prefill-2026-10-22)。
 
 以上是源码复核和候选归纳；除多轮 decode 外，其余机制未在本地移植验证，
 不能把未测候选当成已证明无用，也不能将 PR 作者的测量直接当成本机收益。

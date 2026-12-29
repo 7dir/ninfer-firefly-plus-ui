@@ -1,6 +1,6 @@
 # RAM-KV and PP2 experiments
 
-These startup-fixed experimental routes are separate from the recommended complete-history TP2 configuration. RAM-KV is approximate attention; PP2 uses serial two-stage decode. See [CLI](cli.md) for options and [paged KV contracts](maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment) for retrieval semantics.
+These startup-fixed experimental routes are separate from the recommended complete-history TP2 configuration. RAM-KV is approximate attention; PP2 uses serial two-stage decode. See [CLI](../../docs/general/cli.md) for options and [paged KV contracts](../../docs/architecture/maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment) for retrieval semantics.
 
 ## Native RAM-KV: larger windows and short inputs
 
@@ -53,7 +53,7 @@ their rates must not be substituted for that route's 85K results above.
 
 Local reports: `profiles/bench/kvmem-native-qk/256k-{full,w96k,w160k}-tp2/report.json`,
 `256k-w192k-ram64g-tp2/report.json`, and the `short-{full,w160k}-tp2/` reports in the same
-directory. See the [native RAM-KV contract](maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)
+directory. See the [native RAM-KV contract](../../docs/architecture/maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)
 for the approximate semantics and separate archive/process budgets.
 
 ## Experimental PP2 layer pipeline

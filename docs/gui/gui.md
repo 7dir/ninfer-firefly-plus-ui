@@ -23,7 +23,7 @@ WebUI 和 PyQt 在顶部切换 **27B** 与 **35B**。两页分别保存启动参
 双卡推荐预设均启用 MTP4、Greedy、CUDA Graph、优化草稿头、Fast Decode、W16、短稠密注意力、草稿稠密注意力、早期验证和长上下文路径。
 双卡前缀树预算为 1048576 tokens，缓存历史分支额外占用主机内存。16 GB 版默认打开 KVMem。GPU 驻留预算为 286720 tokens，按 1:1 增长至上限。主机 KV 归档始终覆盖全部 1048576 tokens，字节上限过低时拒绝启动。换出的 KV 保留在主机内存，检索可能遗漏历史信息。手动关闭 RAM-KV 并保留 KV 容量 auto 可将上下文限制为 GPU 能完整驻留的长度。
 切换配置后请核对 WebUI 的草稿版本提示。旧版本模型需先按[增量包说明](https://huggingface.co/tuxjhtd/Qwen4-35B-A3B-NVFP4-NInfer#optional-1208-mtp-update)更新。
-四卡八并发另选 `tp4-mtp4-c8`，每路 4096 tokens，纯文本，chunk 2048。[八路实测](qwen4-release.md#native-mtp4-with-eight-concurrent-requests)分别列出 HTTP 总吞吐和满批解码速度。双卡 32 GB 版性能待实测。
+四卡八并发另选 `tp4-mtp4-c8`，每路 4096 tokens，纯文本，chunk 2048。[八路实测](../models/qwen4-release.md#native-mtp4-with-eight-concurrent-requests)分别列出 HTTP 总吞吐和满批解码速度。双卡 32 GB 版性能待实测。
 
 35B 显存面板按引擎的权重分片、KV、持久状态和工作区逐卡预估，额外计入 0.25–0.75 GiB 的 CUDA 和 Graph 余量。双卡 FC32 手动将 GPU 驻留预算设为 0 时，启动前按小窗口预估。权重加载后，引擎按两卡中较小的可用显存预留 160 MiB，以 64 tokens 为一页取能容纳的最大窗口。WebUI 显示最终窗口。
 
@@ -109,7 +109,7 @@ API 密钥留在会话内。按 Ctrl+C 结束 Web 控制台会同时停止它启
 使用 QUASAR v3、双卡 TP2 或四卡 TP4 V100、PP1、并发 1、纯文本 None 或 MTP 和完整 GPU KV。
 启用 ESP 前请关闭内置或外置视觉、RAM-KV、快速数值路径和长注意力。设置在服务启动时生效，
 热卸载后重新加载会沿用启动强度。ESP 可能改变普通请求的输出。
-[实验结果](alternatives.md#esp-on-benign-prompt-pairs) · [服务端参数](serving.md#esp-residual-projection)
+[实验结果](../general/alternatives.md#esp-on-benign-prompt-pairs) · [服务端参数](../general/serving.md#esp-residual-projection)
 
 ## 安装
 
@@ -201,7 +201,7 @@ bash tools/v100/ninfer-gui.sh \
 两份均使用 QUASAR、TP2、MTP4、INT8 KV、Graph、前缀复用，KV 跟随上下文；默认输出上限128000，
 监听 `0.0.0.0:6198`，CORS 开启，采样参数交由模型或请求决定。长注意力会改变数值归约，
 数值与质量依据见下方实验说明；这些容量不是新的速度或显存实测。配置文件位于
-[`tools/v100/configs/defaults.json`](../tools/v100/configs/defaults.json)，模型与程序路径相对仓库解析。
+[`tools/v100/configs/defaults.json`](../../tools/v100/configs/defaults.json)，模型与程序路径相对仓库解析。
 它们加入后与自建配置一样可修改、覆盖、删除；已有配置库不被覆盖，删掉的默认记录不会再次出现。
 选择配置后点击“加载”才应用，未选择时保留当前参数。
 
@@ -275,7 +275,7 @@ GUI 是 API 启动器；图片/视频由客户端通过既有 OpenAI/Anthropic �
 
 TP2 DFlash 可单独或同时开启这两项。长注意力作用于目标模型验证，快速数值路径保留
 原生 W8/BF16 drafter；数值变化仍可能改变接受率和输出。DFlash 的实测增幅见
-[性能记录](performance.md)，不能套用下方 MTP 的历史收益；未做新的质量测评。
+[性能记录](../../tests/measurements/performance.md)，不能套用下方 MTP 的历史收益；未做新的质量测评。
 
 本机 TP2 纯文本组合在 85K 实际输入、180K 容量、MTP4、greedy、Graph 下测得 **198.105 / 198.097 committed tok/s**。
 最后 W8 步骤比前一组合约 **+0.84%**；不是两个开关各自的独立提升幅度。
@@ -287,7 +287,7 @@ logits/接受计数与提交前沿检查均通过；这些检查不等于质量�
 但 near-lossless 仅 9/25 点通过。当前组合未跑 GPQA，不能量化“智力下降百分比”。
 提示和分组说明明确这些限制；可将自己的实验组合保存为命名配置。
 关闭快速数值路径时仍保留布局、融合及通信优化，保持普通 per-group FP16 缩放。
-详细数值依据和剩余优化方向见 [性能记录](performance.md) 与 [调研清单](v100-decode-survey.md)。
+详细数值依据和剩余优化方向见 [性能记录](../../tests/measurements/performance.md) 与 [调研清单](../architecture/v100-decode-survey.md)。
 
 “实验 PP”提供已有 `--pp 2` 路径：选择 TP1、填写两个设备 ID、并发1、纯文本 None/MTP；
 “PP prefill chunks”范围 1–8。它不支持视觉、DFlash 和上述两个数值实验，没有确定的本机速度增幅。
@@ -302,7 +302,7 @@ TP2 PP1 支持 None/MTP 的 1–8 路并发，TP1 和 PP2 支持单路。TP1/TP2
 请求只用完整显存窗口。纯文本的长 prefill 和 decode 使用近似历史检索。RAM-KV 与 GPU 视觉、
 DFlash、TP4、长注意力互斥，
 因此可能降低长上下文质量；没有可直接套用到当前组合的速度或 GPQA 数据。
-模型与硬件最终准入仍由 C++ Engine 验证，详见 [RAM-KV 语义](maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)。
+模型与硬件最终准入仍由 C++ Engine 验证，详见 [RAM-KV 语义](../architecture/maintainer/paged-kv-cache.md#15-optional-native-ram-kv-experiment)。
 
 ## 远程主机
 
@@ -344,9 +344,9 @@ GUI 为自己启动的 API 自动添加 `--request-log-jsonl` 和 `--log-stats-i
 API 客户端也可读取缓存命中数：OpenAI Chat 使用
 `usage.prompt_tokens_details.cached_tokens`（流式需 `stream_options.include_usage:true`），
 Responses 使用 `usage.input_tokens_details.cached_tokens`，Anthropic Messages 使用
-`usage.cache_read_input_tokens`。详见 [HTTP serving](serving.md)。
+`usage.cache_read_input_tokens`。详见 [HTTP serving](../general/serving.md)。
 
-以下为 27B 的缓存规则。35B 的 TP4 MTP4、DF2 和自适应预设默认开启[前缀树](qwen4-release.md#prefix-tree-in-v041)，历史分支默认预算为 384000 tokens。
+以下为 27B 的缓存规则。35B 的 TP4 MTP4、DF2 和自适应预设默认开启[前缀树](../models/qwen4-release.md#prefix-tree-in-v041)，历史分支默认预算为 384000 tokens。
 
 普通 Text/MTP 请求还会在 RAM 中保存有界的完整循环状态检查点。下一次输入较短或
 只修改后半段时，可恢复公共前缀内最近的检查点，再重算余下部分；命中数只计真正
@@ -363,7 +363,7 @@ Responses 使用 `usage.input_tokens_details.cached_tokens`，Anthropic Messages
 主 KV 加 MTP 最多约 **12.8 GiB RAM**；按1M tokens折算约33.4 GiB，还需完整状态检查点
 及恢复时的临时余量。
 恢复到有完整状态的最近前缀，其后需要重算的 token 不算命中。Vision、DFlash 和稀疏 RAM-KV
-不使用此历史分枝缓存。[所有权与预算](maintainer/paged-kv-cache.md#104-historical-branches)。
+不使用此历史分枝缓存。[所有权与预算](../architecture/maintainer/paged-kv-cache.md#104-historical-branches)。
 
 ## CPU 视觉塔（0.1.2）
 
@@ -408,4 +408,4 @@ W16 + Fast Decode and text with complete GPU KV; switching to adaptive,
 concurrent, Vision or RAM-KV configurations disables it. It changes numerical
 behavior. The retained profile scores19/20 on frozen GPQA20 and passes the
 reviewed real DSH60K workload; full1M model qualification remains open.
-See [serving](serving.md).
+See [serving](../general/serving.md).

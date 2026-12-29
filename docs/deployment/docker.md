@@ -72,7 +72,7 @@ docker compose run --rm --service-ports ninfer
 
 请在交互终端使用 `compose run`。TUI 默认 QUASAR / TP2 / MTP4 / 180000 上下文，
 Vision 和两个数值实验关闭。API 在容器内监听 `0.0.0.0:8080`，映射到宿主机 8080。
-按 `s` 前可以编辑设备、容量、视觉等选项；[完整操作](tui.md)。
+按 `s` 前可以编辑设备、容量、视觉等选项；[完整操作](../gui/tui.md)。
 
 无需 Compose 的等价命令：
 
@@ -103,7 +103,7 @@ docker run --rm -it --gpus all --ipc=host -p 8080:8080 \
 ```
 
 v0.4.2成品镜像包含Qwen4支持。先按
-[转换说明](qwen4-release.md#model-acquisition-and-conversion)得到带DF2伴随模型的
+[转换说明](../models/qwen4-release.md#model-acquisition-and-conversion)得到带DF2伴随模型的
 `qwen4_35b_a3b_df2_fp8.ninfer`；公开HF仓库现有的FC32文件不含DF2，
 不能运行此默认配置。模型、转换依赖与权重不包含在镜像中。
 
@@ -119,7 +119,7 @@ TUI的35B预设使用TP4、原生DF2-7、完整256K Q8 KV、4096 chunk、
 贪心采样、短稠密注意力、行预填充和DF2长上下文验证，思考上限30K。
 也可选择`tp4-adaptive`、`tp4-dflash7-c8`和`tp4-adaptive-c8`；
 八并发预设为每路4096容量，不能解释成八路1M。
-[全部参数与质量范围](qwen4-release.md)。
+[全部参数与质量范围](../models/qwen4-release.md)。
 
 ### 指定模型地址
 
