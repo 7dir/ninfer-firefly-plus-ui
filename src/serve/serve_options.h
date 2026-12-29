@@ -20,6 +20,7 @@ inline constexpr std::size_t kDefaultResponseStoreBytes   = 256ULL << 20;
 
 struct ServeOptions {
     bool help_requested = false;
+    bool help_json_requested = false;
     std::string artifact_path;
     std::string host = "127.0.0.1";
     int port         = 8080;
@@ -95,6 +96,27 @@ struct ServeOptions {
     // while parsing; this is provenance only and never affects execution.
     std::vector<std::string> startup_argv;
 };
+
+// One machine-readable description of a single ninfer-serve command-line option. Backs both the
+// sectioned --help renderer and the --help-json export, so the two can never drift apart.
+struct HelpOptionEntry {
+    std::string name;          // "--host"
+    std::string section;       // general|network|model|memory|devices|concurrency|speculative|
+                               // vision|thinking|sampling|experimental|logging|meta
+    std::string type;          // string|int|float|bool|enum|file|bytes
+    std::string default_value; // "" when the option has no default
+    std::string range;         // "[1,65535]" | "1|2|4" | "native|yarn" | "" when unbounded
+    std::string description;
+};
+
+// Full registry of every ninfer-serve CLI flag accepted by parse_serve_options().
+std::vector<HelpOptionEntry> serve_help_option_entries();
+
+// Valid JSON array of objects {name, section, type, default, range, description}.
+std::string serve_help_json();
+
+// Sectioned help text. use_color==true emits ANSI SGR styling; false emits plain text.
+std::string render_serve_help_text(const char* argv0, bool use_color);
 
 ServeOptions parse_serve_options(int argc, char** argv);
 std::string resolve_public_model_id(const ServeOptions& options,

@@ -7,6 +7,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string_view>
+#include <unistd.h>
 
 namespace ninfer::cli {
 namespace {
@@ -114,86 +115,206 @@ ReasoningEffort parse_reasoning_effort(std::string_view text) {
     throw std::invalid_argument("invalid reasoning-effort: " + std::string(text));
 }
 
+// --- Help registry (mirrors serve/serve_options.cpp) -------------------
+// Single source of truth for the CLI --help text and the --help-json export.
+
+struct HelpEntry {
+    const char* name;
+    const char* section;
+    const char* type;
+    const char* def;
+    const char* range;
+    const char* desc;
+};
+
+const std::vector<HelpEntry>& cli_help_entries() {
+    static const std::vector<HelpEntry> entries = {
+        // input
+        {"--prompt", "input", "string", "", "", "Prompt text (exclusive with --messages)."},
+        {"--messages", "input", "file", "", "", "Messages JSON file (exclusive with --prompt)."},
+        {"--max-new", "input", "int", "128", "", "Maximum new tokens to generate."},
+        {"--raw-output", "input", "bool", "", "", "Stream raw answer content only."},
+        {"--print-token-ids", "input", "bool", "", "", "Print token ids alongside content."},
+        {"--ignore-eos", "input", "bool", "", "", "Drop the checkpoint end-of-turn tokens from the stop policy."},
+        // model / context
+        {"--max-context", "model", "int", "2048", "", "Maximum context window in tokens."},
+        {"--rope", "model", "enum", "native", "native|yarn", "Rotary regime."},
+        {"--yarn-factor", "model", "float", "4.0", "", "YaRN frequency correction factor."},
+        {"--yarn-origin", "model", "int", "262144", "", "YaRN origin capacity (artifact native capacity)."},
+        // memory / kv
+        {"--kv-capacity", "memory", "int|auto", "2048", "auto", "KV cache capacity in tokens, or auto."},
+        {"--kv-dtype", "memory", "enum", "bf16", "bf16|int8", "KV cache storage dtype."},
+        {"--prefill-chunk", "memory", "int", "1024", "", "Prefill chunk size in tokens."},
+        {"--prefix-cache-tokens", "memory", "int", "384000", "", "Historical host KV budget; 0 disables history."},
+        // devices
+        {"--device", "devices", "int", "0", "", "Primary GPU device id."},
+        {"--tp", "devices", "int", "1", "1|2|4", "Tensor-parallel degree."},
+        {"--pp", "devices", "int", "1", "1|2", "Pipeline-parallel degree."},
+        {"--pipeline-chunks", "devices", "int", "8", "[1,8]", "Prefill wave chunks."},
+        {"--devices", "devices", "string", "", "", "Comma-separated device ids, one per tp*pp rank."},
+        {"--storage-device", "devices", "int", "-1", "", "Second GPU for VMM-backed routed experts."},
+        // speculative
+        {"--spec", "speculative", "enum", "none", "mtp|dflash", "Speculative decoding backend."},
+        {"--draft-tokens", "speculative", "int", "0", "", "Number of draft tokens."},
+        {"--mtp-adaptive", "speculative", "bool", "", "", "Adapt MTP draft length within --draft-tokens."},
+        {"--draft-selection", "speculative", "enum", "fixed", "fixed|acceptance|throughput|phase|phase-probe", "Draft selection policy."},
+        {"--draft-selection-interval", "speculative", "int", "512", "", "Committed-token decision interval."},
+        {"--lm-head-draft", "speculative", "bool", "", "", "Use the optimized proposal head."},
+        // vision
+        {"--vision", "vision", "bool", "", "", "Enable image/video input."},
+        {"--vision-device", "vision", "enum", "gpu", "gpu|gpu-tp4|cpu", "Vision encoder device."},
+        {"--vision-max-tokens", "vision", "int", "32768", "[1,65536]", "Merged visual tokens per prompt."},
+        {"--qwen4-vision-max-item-tokens", "vision", "int", "32768", "[1,32768]", "One image/video tower workspace."},
+        // reasoning
+        {"--no-thinking", "reasoning", "bool", "", "", "Disable reasoning."},
+        {"--thinking-budget", "reasoning", "int", "", "", "Reasoning token budget."},
+        {"--reasoning-effort", "reasoning", "enum", "", "low|medium|xhigh", "Reasoning effort."},
+        {"--reasoning-stop", "reasoning", "string", "", "", "Stop string that ends reasoning."},
+        // sampling
+        {"--temperature", "sampling", "float", "", "", "Sampling temperature."},
+        {"--top-p", "sampling", "float", "", "", "Nucleus sampling top-p."},
+        {"--top-k", "sampling", "int", "", "", "Top-k sampling."},
+        {"--min-p", "sampling", "float", "", "", "Minimum-p sampling."},
+        {"--presence-penalty", "sampling", "float", "", "", "Presence penalty."},
+        {"--frequency-penalty", "sampling", "float", "", "", "Frequency penalty."},
+        {"--seed", "sampling", "int", "", "", "Sampling seed."},
+        {"--greedy", "sampling", "bool", "", "", "Force temperature 0 (exact argmax)."},
+        {"--stop", "sampling", "string", "", "", "Stop string (repeatable)."},
+        {"--stop-token-id", "sampling", "int", "", "", "Stop token id (repeatable)."},
+        // experimental
+        {"--volta-long-attention", "experimental", "bool", "", "", "Experimental complete-history INT8 attention."},
+        {"--volta-fast-decode", "experimental", "bool", "", "", "Experimental fast decode profile."},
+        {"--qwen4-short-dense-attention", "experimental", "bool", "", "", "Experimental short dense attention."},
+        {"--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "", "", "Experimental MTP4 draft dense attention."},
+        {"--qwen4-mtp4-target-dense-attention", "experimental", "bool", "", "", "Experimental MTP4 target dense attention."},
+        {"--qwen4-mtp4-early-verify", "experimental", "bool", "", "", "Experimental early verification."},
+        {"--qwen4-df2-row-prefill", "experimental", "bool", "", "", "Experimental DF2 row-sharded prefill."},
+        {"--qwen4-df2-long-context", "experimental", "bool", "", "", "Experimental TP4/C1 fixed DF2 long context."},
+        {"--qwen4-hcx-w16", "experimental", "bool", "", "", "Experimental W16 hyper-connections."},
+        {"--qwen4-mtp4-long-context", "experimental", "bool", "", "", "Experimental Qwen4 long-context MTP4."},
+        {"--help", "meta", "bool", "", "", "Print this help and exit."},
+        {"--help-json", "meta", "bool", "", "", "Print all options as JSON and exit."},
+    };
+    return entries;
+}
+
+// ANSI colors for the CLI help, disabled on non-TTY / NO_COLOR / TERM=dumb.
+bool cli_help_colors_enabled() {
+    const bool is_tty = isatty(STDOUT_FILENO) != 0;
+    const char* no_color = std::getenv("NO_COLOR");
+    const char* term = std::getenv("TERM");
+    return is_tty && (no_color == nullptr || no_color[0] == '\0') &&
+           (term == nullptr || std::string_view(term) != "dumb");
+}
+
+// JSON string escaping for the --help-json export (descriptions are ASCII).
+std::string json_escape(std::string_view text) {
+    std::string out;
+    out.reserve(text.size() + 2);
+    out.push_back('"');
+    for (const char c : text) {
+        switch (c) {
+            case '"': out.append("\\\""); break;
+            case '\\': out.append("\\\\"); break;
+            case '\n': out.append("\\n"); break;
+            case '\r': out.append("\\r"); break;
+            case '\t': out.append("\\t"); break;
+            default:
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    out.append("\\u00");
+                    constexpr char hex[] = "0123456789abcdef";
+                    out.push_back(hex[(static_cast<unsigned char>(c) >> 4) & 0xF]);
+                    out.push_back(hex[static_cast<unsigned char>(c) & 0xF]);
+                } else {
+                    out.push_back(c);
+                }
+        }
+    }
+    out.push_back('"');
+    return out;
+}
+
 } // namespace
 
 std::string usage_text(const char* argv0) {
-    return std::string("usage: ") + argv0 +
-           " <model.ninfer> (--prompt <text>|--messages <messages.json>)\n"
-           "       [--max-context N] [--kv-capacity N|auto] [--prefill-chunk N] [--max-new N]\n"
-           "       [--rope native|yarn] [--yarn-factor F] [--yarn-origin O]\n"
-           "       [--device N] [--tp 1|2|4] [--pp 1|2] [--pipeline-chunks 1..8] [--devices N,...] [--storage-device N]\n"
-           "       [--kv-dtype bf16|int8] [--spec mtp|dflash --draft-tokens N] [--mtp-adaptive]\n"
-           "       [--draft-selection fixed|acceptance|throughput|phase|phase-probe] [--draft-selection-interval N]\n"
-           "       [--ram-kv-window auto|N] [--ram-kv-ratio R] [--ram-kv-budget-bytes N]\n"
-           "       [--lm-head-draft]\n"
-           "       [--temperature F] [--top-p F] [--top-k N] [--min-p F]\n"
-           "       [--presence-penalty F] [--frequency-penalty F] [--seed N] [--greedy]\n"
-           "       [--stop-token-id N]... [--stop <text>]... [--reasoning-stop <text>]...\n"
-           "       [--raw-output] [--print-token-ids] [--no-thinking] [--thinking-budget N] [--ignore-eos]\n"
-           "       [--reasoning-effort low|medium|xhigh] [--vision] [--vision-device gpu|gpu-tp4|cpu] [--vision-max-tokens N]\n"
-           "       [--no-cuda-graph]\n"
-           "\n"
-           "Streams answer content to stdout and reasoning plus diagnostics to stderr.\n"
-           "--draft-selection: fixed keeps the selected backend; acceptance/throughput switch Qwen4 TP4 text between native MTP4 and DFlash2-7. Requires --spec dflash --draft-tokens 7. Indexed long-MTP C1 supports phase (MTP then DF2) and phase-probe (also sample DF2 during reasoning).\n"
-           "--draft-selection-interval: positive committed-token decision interval (default 512); ordinary MTP retains draft lengths 1..5.\n"
-           "Structured message content accepts text, image/image_url, and video/video_url parts;\n"
-           "media sources may be local paths, HTTP(S) URLs, or base64 data URIs.\n"
-           "--vision enables image/video input; --vision-device gpu (default) or cpu selects the encoder.\n"
-           "--prefix-cache-tokens N: historical host KV budget, default 384000; 0 disables history.\n"
-           "--volta-long-attention selects experimental complete-history SM70 TP2/TP4 INT8 attention (1..8 requests); floating-point output may differ.\n"
-           "--volta-fast-decode selects experimental QUASAR TP1/TP2/TP4 Text NVFP4 FP32 epilogues and packed MTP W8, or Qwen4 NVFP4 FP16 activations/FP32 compute; output may differ. With --lm-head-draft, QUASAR TP1 uses the first 65536 artifact proposal rows.\n"
-           "--qwen4-short-dense-attention enables experimental short dense attention on Qwen4 TP4 fixed DFlash2-7, TP4 MTP3/4 or text/CPU Vision TP2 W16 MTP3/4 with --volta-fast-decode. Outputs may differ.\n"
-           "--qwen4-mtp4-draft-dense-attention  Experimental Qwen4 TP2/TP4 MTP3/4 head-local draft attention. Requires short dense attention. Outputs may differ.\n"
-           "--qwen4-mtp4-target-dense-attention  Experimental Qwen4 TP4 MTP4 head-local target attention with FP32 partial sums. Requires short dense attention. Outputs may differ.\n"
-           "--qwen4-df2-row-prefill uses experimental TP4 DF2 or long MTP3/4 row-sharded prefill above 256 tokens with W16 decode. Outputs can change.\n"
-           "       --qwen4-df2-long-context enables TP4/C1 fixed DF2 W16 decode after prefill with independent long-query plans. Outputs can change.\n"
-           "--qwen4-hcx-w16 enables experimental W16 hyper-connections for Qwen4 TP2/TP4 MTP3/4 prompts through 2051 tokens; TP2 supports text and CPU Vision.\n"
-           "--qwen4-mtp4-long-context  Experimental Qwen4 TP2/TP4 long-context MTP3/4. Requires W16 and early verification. Outputs may differ.\n"
-           "--qwen4-mtp4-early-verify enables experimental early verification and proposal reranking for Qwen4 N8/K16 TP2/TP4 MTP3/4 with short dense attention and --lm-head-draft. Greedy prompts up to 2051 tokens are eligible.\n"
-           "--ram-kv-window enables approximate RAM-KV retrieval (SM70 27B None/MTP or Qwen4 TP2 Text/CPU Vision None/MTP); auto bounds the window by context and ratio. CPU Vision uses the complete resident window on 27B TP1/TP2 PP1.\n"
-           "       Qwen4 TP2 W16 --ram-kv-window auto fits both GPUs with 160 MiB headroom unless --kv-capacity is set.\n"
-           "--ram-kv-ratio sets context tokens per GPU token (default 1.7).\n"
-           "It changes long-history attention. Default archive budget: 32000000000 bytes; not a process RSS cap.\n"
-           "--qwen4-vision-max-item-tokens N bounds one image/video tower workspace (1..32768).\n"
-           "--vision-max-tokens N bounds merged visual tokens per prompt (1..65536, target dependent; default 32768),\n"
-           "independently of text context; smaller budgets reduce reserved Vision memory.\n"
-           "--kv-capacity auto leaves " +
-           std::to_string(kDefaultKvCapacityHeadroomBytes / (1024ULL * 1024ULL)) +
-           " MiB of sizing headroom by default (160 MiB for Qwen4 TP2 W16 complete GPU KV).\n"
-           "Sampling defaults come from the loaded model and thinking mode; flags override "
-           "individual fields.\n"
-           "--tp selects the tensor-parallel degree (default 1); --tp 2 splits the model across "
-           "two GPUs and supports --spec mtp, --spec dflash and --vision.\n"
-           "--pp 2 selects SM70 Qwen3.8 NVFP4/QUASAR layer pipeline execution instead "
-           "(requires --tp 1 --devices 0,1; Text/None/MTP, one active request). "
-           "--pipeline-chunks controls the prefill wave (default 8; 1 is serial).\n"
-           "--tp 4 supports SM70 Qwen3.8-27B NVFP4 and native FP8 Text/MTP; use --devices 0,1,2,3. "
-           "QUASAR also supports experimental Vision/None/MTP and single-request Text/DFlash2.\n"
-           "--devices lists --tp * --pp device ids, e.g. --devices 1 for --tp 1, or "
-           "--devices 0,1 for --tp 2. When given together with --device they must agree on the "
-           "primary device.\n"
-           "--storage-device N enables 35B expert-storage mode: tp stays 1 and N is the second "
-           "GPU used for VMM-backed routed experts.\n"
-           "--rope selects the rotary regime (default native, the checkpoint\'s own RoPE and its\n"
-           "registered 262144-position ceiling). --rope yarn applies YaRN frequency correction and\n"
-           "raises the --max-context ceiling to --yarn-origin x --yarn-factor (at most 1048576);\n"
-           "--yarn-origin must equal the artifact\'s registered native capacity (262144) and\n"
-           "defaults to it, --yarn-factor defaults to 4.0. YaRN is available at either --tp width\n"
-           "and is rejected with --vision or --spec dflash.\n"
-           "--ignore-eos drops the checkpoint\'s own end-of-turn token ids from the request "
-           "stop policy, so decode continues to --max-new or the remaining context capacity; "
-           "--stop-token-id, --stop and --reasoning-stop still apply.\n"
-           "--no-cuda-graph runs decode eagerly. At --tp 2 that is the same two-stream forward "
-           "pass with cross-device event synchronization, in place of one captured cross-device "
-           "graph; it is the escape hatch if capture ever misbehaves, and it produces the same "
-           "tokens.\n";
+    return render_help_text(argv0, cli_help_colors_enabled());
+}
+
+std::string render_help_text(const char* argv0, bool use_color) {
+    auto paint = [&](std::string_view sgr, std::string_view text) {
+        if (!use_color) { return std::string(text); }
+        return std::string(sgr) + std::string(text) + "\x1b[0m";
+    };
+    std::string out;
+    out += paint("\x1b[1m", "usage: ");
+    out += std::string(argv0) +
+           " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
+    static const std::vector<std::pair<std::string_view, std::string_view>> kSections = {
+        {"input", "Input"},
+        {"model", "Model and context"},
+        {"memory", "Memory and KV"},
+        {"devices", "Devices and parallelism"},
+        {"speculative", "Speculative / MTP"},
+        {"vision", "Vision"},
+        {"reasoning", "Reasoning"},
+        {"sampling", "Sampling"},
+        {"experimental", "Experimental profiles"},
+        {"meta", "Meta"},
+    };
+    const auto& entries = cli_help_entries();
+    for (const auto& [sec_id, sec_title] : kSections) {
+        std::string block;
+        for (const auto& e : entries) {
+            if (sec_id != e.section) { continue; }
+            block += "  ";
+            block += paint("\x1b[1m", e.name);
+            if (e.type[0] != '\0') { block += " <" + std::string(e.type) + ">"; }
+            if (e.def[0] != '\0') { block += "  default: " + std::string(e.def); }
+            if (e.range[0] != '\0') { block += "  range: " + std::string(e.range); }
+            block += "\n      ";
+            block += e.desc;
+            block += "\n";
+        }
+        if (!block.empty()) {
+            out += paint("\x1b[36m", sec_title);
+            out += ":\n";
+            out += block;
+            out += "\n";
+        }
+    }
+    return out;
+}
+
+std::string help_json() {
+    std::string out = "[\n";
+    const auto& entries = cli_help_entries();
+    for (size_t i = 0; i < entries.size(); ++i) {
+        const auto& e = entries[i];
+        out += "  {";
+        out += "\"name\": " + json_escape(e.name) + ", ";
+        out += "\"section\": " + json_escape(e.section) + ", ";
+        out += "\"type\": " + json_escape(e.type) + ", ";
+        out += "\"default\": " + json_escape(e.def) + ", ";
+        out += "\"range\": " + json_escape(e.range) + ", ";
+        out += "\"description\": " + json_escape(e.desc) + "}";
+        out += (i + 1 < entries.size()) ? ",\n" : "\n";
+    }
+    out += "]\n";
+    return out;
 }
 
 Options parse_options(int argc, char** argv) {
     Options options;
-    if (argc >= 2 && (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h")) {
-        options.help_requested = true;
-        return options;
+    if (argc >= 2) {
+        const std::string_view first = argv[1];
+        if (first == "--help" || first == "-h") {
+            options.help_requested = true;
+            return options;
+        }
+        if (first == "--help-json") {
+            options.help_json_requested = true;
+            return options;
+        }
     }
     if (argc < 2) { throw std::invalid_argument(".ninfer model path is required"); }
     options.artifact_path     = argv[1];
@@ -351,6 +472,8 @@ Options parse_options(int argc, char** argv) {
                 parse_float(value(arg), "frequency-penalty", -2.0F, 2.0F);
         } else if (arg == "--seed") {
             options.sampling.seed = parse_u64(value(arg), "seed");
+        } else if (arg == "--help-json") {
+            options.help_json_requested = true;
         } else if (arg == "--greedy") {
             options.greedy = true;
         } else {

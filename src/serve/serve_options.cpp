@@ -1,13 +1,19 @@
 #include "serve/serve_options.h"
 #include "product/speculative_options.h"
 
+#include <unistd.h>
+
+#include <algorithm>
 #include <cerrno>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ninfer::serve {
 namespace {
@@ -108,105 +114,328 @@ KvCapacityPolicy parse_kv_capacity(const char* text) {
 
 } // namespace
 
+namespace {
+
+// JSON string escaping for the --help-json export. Descriptions are ASCII, but escape the
+// characters that would break a JSON string literal regardless.
+std::string json_escape(const std::string& text) {
+    std::string out;
+    out.reserve(text.size() + 8);
+    for (const char c : text) {
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b";  break;
+            case '\f': out += "\\f";  break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            default:
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
+                    out += buf;
+                } else {
+                    out += c;
+                }
+        }
+    }
+    return out;
+}
+
+// Color policy shared with the startup banner: a TTY, no NO_COLOR, and a non-dumb TERM.
+bool serve_help_colors_enabled() {
+    const bool is_tty = isatty(STDOUT_FILENO) != 0;
+    const char* no_color = std::getenv("NO_COLOR");
+    const char* term = std::getenv("TERM");
+    const std::string_view no_color_view = no_color != nullptr ? no_color : std::string_view();
+    const std::string_view term_view = term != nullptr ? term : std::string_view();
+    return is_tty && no_color_view.empty() && term_view != "dumb";
+}
+
+// One registry entry helper.
+HelpOptionEntry help_option(const char* name, const char* section, const char* type,
+                            const char* default_value, const char* range,
+                            const char* description) {
+    return HelpOptionEntry{std::string(name), std::string(section), std::string(type),
+                           std::string(default_value), std::string(range),
+                           std::string(description)};
+}
+
+// Single source of truth for every ninfer-serve CLI flag accepted by parse_serve_options().
+// Ordered by section so the renderer can emit a section header as the section id changes.
+std::vector<HelpOptionEntry> build_help_registry() {
+    std::vector<HelpOptionEntry> entries;
+    entries.reserve(76);
+    // general
+    entries.push_back(help_option("--model-id", "general", "string", "", "",
+        "Override the artifact identity.model_id reported by the server."));
+    // network
+    entries.push_back(help_option("--host", "network", "string", "127.0.0.1", "",
+        "Bind address for the HTTP server."));
+    entries.push_back(help_option("--port", "network", "int", "8080", "[1,65535]",
+        "TCP port for the HTTP server."));
+    entries.push_back(help_option("--api-key", "network", "string", "", "",
+        "Bearer token clients must present; empty disables authentication."));
+    entries.push_back(help_option("--cors", "network", "bool", "", "",
+        "Send permissive CORS headers for browser UIs."));
+    // model
+    entries.push_back(help_option("--max-context", "model", "int", "8192", "",
+        "Maximum context tokens per request; the ceiling depends on --rope."));
+    entries.push_back(help_option("--rope", "model", "enum", "native", "native|yarn",
+        "Rotary regime; yarn raises the --max-context ceiling."));
+    entries.push_back(help_option("--yarn-factor", "model", "float", "4.0", "[1,64]",
+        "YaRN frequency correction factor."));
+    entries.push_back(help_option("--yarn-origin", "model", "int", "262144", "[1,1048576]",
+        "YaRN origin position; must equal the artifact's registered native capacity."));
+    entries.push_back(help_option("--kv-capacity", "model", "int", "", "auto|N",
+        "KV cache capacity in tokens; derived from --max-context when omitted."));
+    entries.push_back(help_option("--kv-dtype", "model", "enum", "bf16", "bf16|int8",
+        "KV cache storage dtype."));
+    // memory
+    entries.push_back(help_option("--prefix-cache-tokens", "memory", "int", "384000", "",
+        "Historical host KV budget in tokens; 0 disables history."));
+    entries.push_back(help_option("--no-prefix-reuse", "memory", "bool", "", "",
+        "Disable compatible-prefix caching (enabled by default)."));
+    entries.push_back(help_option("--ram-kv-window", "memory", "enum", "", "auto|N",
+        "Approximate RAM-KV retrieval window; auto bounds it by context and ratio."));
+    entries.push_back(help_option("--ram-kv-ratio", "memory", "float", "1.7", "[1,64]",
+        "Context tokens per GPU token for RAM-KV."));
+    entries.push_back(help_option("--ram-kv-budget-bytes", "memory", "bytes", "32000000000", "",
+        "RAM-KV archive budget in bytes (not process RSS)."));
+    entries.push_back(help_option("--max-request-mib", "memory", "int", "384", "",
+        "Maximum request body size in MiB; enforced before JSON parsing."));
+    entries.push_back(help_option("--media-cache-mib", "memory", "int", "1024", "",
+        "Retained media reuse cache in MiB; 0 disables."));
+    entries.push_back(help_option("--media-live-mib", "memory", "int", "2048", "",
+        "Bound on all live BF16 patch payloads in MiB."));
+    entries.push_back(help_option("--media-preprocess-threads", "memory", "int", "0", "[0,64]",
+        "Media preprocessing worker threads; 0 = auto (at most 16)."));
+    entries.push_back(help_option("--response-store-max-records", "memory", "int", "1024", "",
+        "Maximum Responses state records retained."));
+    entries.push_back(help_option("--response-store-max-mib", "memory", "int", "256", "",
+        "Maximum Responses state size in MiB."));
+    // devices
+    entries.push_back(help_option("--device", "devices", "int", "0", "",
+        "Primary device id."));
+    entries.push_back(help_option("--tp", "devices", "int", "1", "1|2|4",
+        "Tensor-parallel degree."));
+    entries.push_back(help_option("--pp", "devices", "int", "1", "1|2",
+        "Pipeline-parallel degree."));
+    entries.push_back(help_option("--devices", "devices", "string", "", "",
+        "Comma-separated device ids, one per tp*pp rank."));
+    entries.push_back(help_option("--storage-device", "devices", "int", "-1", "",
+        "Second GPU for VMM-backed routed experts (35B storage mode)."));
+    entries.push_back(help_option("--pipeline-chunks", "devices", "int", "8", "[1,8]",
+        "Prefill wave chunks for pipeline execution."));
+    entries.push_back(help_option("--no-cuda-graph", "devices", "bool", "", "",
+        "Run decode eagerly instead of capturing CUDA graphs."));
+    // concurrency
+    entries.push_back(help_option("--max-concurrency", "concurrency", "int", "1", "[1,8]",
+        "Maximum active requests."));
+    entries.push_back(help_option("--max-pending-requests", "concurrency", "int", "16", "",
+        "Maximum queued pending requests."));
+    entries.push_back(help_option("--pending-timeout-ms", "concurrency", "int", "30000", "",
+        "Timeout for pending requests in milliseconds."));
+    entries.push_back(help_option("--prefill-chunk", "concurrency", "int", "1024", "",
+        "Prefill chunk size in tokens (multiple of 128)."));
+    entries.push_back(help_option("--prefill-decode-rounds", "concurrency", "int", "1", "[1,64]",
+        "Experimental decode rounds between prefill steps."));
+    // speculative
+    entries.push_back(help_option("--spec", "speculative", "enum", "none", "mtp|dflash",
+        "Speculative decoding backend."));
+    entries.push_back(help_option("--draft-tokens", "speculative", "int", "0", "",
+        "Number of draft tokens (mtp: 1-5, dflash: 1-15)."));
+    entries.push_back(help_option("--mtp-adaptive", "speculative", "bool", "", "",
+        "Adapt each MTP request's draft length within --draft-tokens."));
+    entries.push_back(help_option("--draft-selection", "speculative", "enum", "fixed",
+        "fixed|acceptance|throughput|phase|phase-probe",
+        "Draft selection policy."));
+    entries.push_back(help_option("--draft-selection-interval", "speculative", "int", "512", "",
+        "Positive committed-token decision interval."));
+    entries.push_back(help_option("--lm-head-draft", "speculative", "bool", "", "",
+        "Use the optimized proposal head."));
+    // vision
+    entries.push_back(help_option("--vision", "vision", "bool", "", "",
+        "Enable media (image/video) input."));
+    entries.push_back(help_option("--vision-device", "vision", "enum", "gpu", "gpu|gpu-tp4|cpu",
+        "Vision encoder device."));
+    entries.push_back(help_option("--vision-api-base-url", "vision", "string", "", "",
+        "External OpenAI-compatible image captioner base URL."));
+    entries.push_back(help_option("--vision-api-model", "vision", "string", "", "",
+        "External captioner model id."));
+    entries.push_back(help_option("--vision-api-key", "vision", "string", "", "",
+        "External captioner API key."));
+    entries.push_back(help_option("--vision-max-tokens", "vision", "int", "32768", "[1,65536]",
+        "Merged visual tokens per prompt."));
+    entries.push_back(help_option("--qwen4-vision-max-item-tokens", "vision", "int", "32768",
+        "[1,32768]", "One image/video tower workspace bound."));
+    // thinking
+    entries.push_back(help_option("--no-thinking", "thinking", "bool", "", "",
+        "Disable thinking mode (enabled by default)."));
+    entries.push_back(help_option("--thinking-budget", "thinking", "int", "", "",
+        "Thinking token budget (positive)."));
+    entries.push_back(help_option("--preserve-thinking", "thinking", "bool", "", "",
+        "Retain closed-turn assistant reasoning in later prompts."));
+    // sampling
+    entries.push_back(help_option("--temperature", "sampling", "float", "", "[0,2]",
+        "Override the model sampling temperature."));
+    entries.push_back(help_option("--top-p", "sampling", "float", "", "[0,1]",
+        "Override the model top-p."));
+    entries.push_back(help_option("--top-k", "sampling", "int", "", "",
+        "Override the model top-k."));
+    entries.push_back(help_option("--min-p", "sampling", "float", "", "[0,1]",
+        "Override the model min-p."));
+    entries.push_back(help_option("--presence-penalty", "sampling", "float", "", "[-2,2]",
+        "Override the model presence penalty."));
+    entries.push_back(help_option("--frequency-penalty", "sampling", "float", "", "[-2,2]",
+        "Override the model frequency penalty."));
+    entries.push_back(help_option("--seed", "sampling", "int", "", "",
+        "Override the sampling seed; omitted seeds are randomized per request."));
+    entries.push_back(help_option("--greedy", "sampling", "bool", "", "",
+        "Force temperature 0 (exact argmax)."));
+    entries.push_back(help_option("--default-max-tokens", "sampling", "int", "65536", "",
+        "Protocol default when the client omits max_tokens."));
+    entries.push_back(help_option("--max-output-tokens", "sampling", "int", "0", "",
+        "Reject requests above N output tokens; 0 disables this ceiling."));
+    // experimental
+    entries.push_back(help_option("--volta-long-attention", "experimental", "bool", "", "",
+        "Experimental complete-history SM70 TP2/TP4 INT8 attention; output may differ."));
+    entries.push_back(help_option("--volta-fast-decode", "experimental", "bool", "", "",
+        "Experimental fast-decode profile; output may differ."));
+    entries.push_back(help_option("--qwen4-short-dense-attention", "experimental", "bool", "", "",
+        "Experimental short dense attention on Qwen4; outputs may differ."));
+    entries.push_back(help_option("--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "", "",
+        "Experimental Qwen4 TP2/TP4 MTP3/4 head-local draft attention; outputs may differ."));
+    entries.push_back(help_option("--qwen4-mtp4-target-dense-attention", "experimental", "bool", "", "",
+        "Experimental Qwen4 TP4 MTP4 head-local target attention; outputs may differ."));
+    entries.push_back(help_option("--qwen4-df2-row-prefill", "experimental", "bool", "", "",
+        "Experimental TP4 DF2 or long MTP3/4 row-sharded prefill; outputs can change."));
+    entries.push_back(help_option("--qwen4-df2-long-context", "experimental", "bool", "", "",
+        "Experimental TP4/C1 fixed DF2 W16 decode; outputs can change."));
+    entries.push_back(help_option("--qwen4-hcx-w16", "experimental", "bool", "", "",
+        "Experimental W16 hyper-connections for Qwen4 TP2/TP4 MTP3/4."));
+    entries.push_back(help_option("--qwen4-mtp4-long-context", "experimental", "bool", "", "",
+        "Experimental Qwen4 TP2/TP4 long-context MTP3/4; outputs may differ."));
+    entries.push_back(help_option("--qwen4-mtp4-early-verify", "experimental", "bool", "", "",
+        "Experimental early verification and proposal reranking for Qwen4; outputs may differ."));
+    entries.push_back(help_option("--esp-vectors", "experimental", "file", "", "",
+        "Experimental QUASAR v3 TP2/TP4 Text residual projection vectors file."));
+    entries.push_back(help_option("--esp-strength", "experimental", "float", "", "(0,1]",
+        "ESP residual projection strength; requires --esp-vectors."));
+    // logging
+    entries.push_back(help_option("--request-log-jsonl", "logging", "file", "", "",
+        "Append full-precision server/request records to this JSONL file."));
+    entries.push_back(help_option("--log-stats-interval-ms", "logging", "int", "5000", "",
+        "Periodic throughput log interval in milliseconds; 0 disables."));
+    // meta
+    entries.push_back(help_option("--help", "meta", "bool", "", "",
+        "Print this help text and exit."));
+    entries.push_back(help_option("--help-json", "meta", "bool", "", "",
+        "Print machine-readable JSON help and exit."));
+    return entries;
+}
+
+} // namespace
+
+std::vector<HelpOptionEntry> serve_help_option_entries() {
+    return build_help_registry();
+}
+
+std::string render_serve_help_text(const char* argv0, bool use_color) {
+    const std::vector<HelpOptionEntry> entries = serve_help_option_entries();
+    static const std::vector<std::pair<std::string, std::string>> kSections = {
+        {"general", "General"},       {"network", "Network"},      {"model", "Model"},
+        {"memory", "Memory"},         {"devices", "Devices"},      {"concurrency", "Concurrency"},
+        {"speculative", "Speculative"}, {"vision", "Vision"},      {"thinking", "Thinking"},
+        {"sampling", "Sampling"},     {"experimental", "Experimental"}, {"logging", "Logging"},
+        {"meta", "Meta"},
+    };
+
+    // Gutter width for the POSIX "key -> value" layout.
+    std::size_t key_width = 0;
+    for (const HelpOptionEntry& e : entries) {
+        std::size_t w = e.name.size();
+        if (e.type != "bool") {
+            w += e.type.size() + 2;  // " <type>"
+        }
+        key_width = std::max(key_width, w);
+    }
+    key_width += 2;
+
+    const std::string bold = use_color ? "\x1b[1m" : "";
+    const std::string cyan = use_color ? "\x1b[36m" : "";
+    const std::string dim = use_color ? "\x1b[2m" : "";
+    const std::string reset = use_color ? "\x1b[0m" : "";
+
+    std::ostringstream out;
+    out << "usage: " << (argv0 != nullptr ? argv0 : "ninfer-serve")
+        << " <model.ninfer> [options]\n";
+    out << "serves OpenAI Responses/Chat Completions and Anthropic Messages endpoints\n\n";
+
+    for (const auto& section : kSections) {
+        const std::string& id = section.first;
+        const std::string& title = section.second;
+        bool any = false;
+        std::ostringstream body;
+        for (const HelpOptionEntry& e : entries) {
+            if (e.section != id) {
+                continue;
+            }
+            any = true;
+            std::string plain_key = e.name;
+            if (e.type != "bool") {
+                plain_key += " <" + e.type + ">";
+            }
+            std::string padding(key_width - plain_key.size(), ' ');
+            std::string desc = e.description;
+            if (!e.default_value.empty()) {
+                desc += " (default: " + e.default_value + ")";
+            }
+            if (!e.range.empty()) {
+                desc += " [" + e.range + "]";
+            }
+            if (use_color) {
+                body << "  " << cyan << plain_key << reset << padding << dim << desc << reset
+                     << "\n";
+            } else {
+                body << "  " << plain_key << padding << desc << "\n";
+            }
+        }
+        if (!any) {
+            continue;
+        }
+        if (use_color) {
+            out << bold << cyan << title << reset << ":\n";
+        } else {
+            out << title << ":\n";
+        }
+        out << body.str() << "\n";
+    }
+    return out.str();
+}
+
+std::string serve_help_json() {
+    const std::vector<HelpOptionEntry> entries = serve_help_option_entries();
+    std::ostringstream out;
+    out << "[\n";
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const HelpOptionEntry& e = entries[i];
+        out << "  {\n";
+        out << "    \"name\": \"" << json_escape(e.name) << "\",\n";
+        out << "    \"section\": \"" << json_escape(e.section) << "\",\n";
+        out << "    \"type\": \"" << json_escape(e.type) << "\",\n";
+        out << "    \"default\": \"" << json_escape(e.default_value) << "\",\n";
+        out << "    \"range\": \"" << json_escape(e.range) << "\",\n";
+        out << "    \"description\": \"" << json_escape(e.description) << "\"\n";
+        out << "  }" << (i + 1 < entries.size() ? "," : "") << "\n";
+    }
+    out << "]";
+    return out.str();
+}
+
 std::string serve_usage_text(const char* argv0) {
-    return std::string("usage: ") + argv0 +
-           " <model.ninfer> [--host H] [--port N] [--api-key KEY] "
-           "[--model-id ID] [--max-context N] [--kv-capacity N|auto] [--max-concurrency N] "
-           "[--rope native|yarn] [--yarn-factor F] [--yarn-origin O] "
-           "[--max-pending-requests N] [--pending-timeout-ms N] "
-           "[--prefill-chunk N] [--prefill-decode-rounds N] "
-           "[--log-stats-interval-ms N] [--device N] [--tp 1|2|4] "
-           "[--devices N,...] [--storage-device N] "
-           "[--max-request-mib N] [--media-cache-mib N] [--media-live-mib N] "
-           "[--media-preprocess-threads N] "
-           "[--request-log-jsonl FILE] "
-           "[--response-store-max-records N] [--response-store-max-mib N] "
-           "[--kv-dtype bf16|int8] [--spec mtp|dflash --draft-tokens N] [--mtp-adaptive] "
-           "[--draft-selection fixed|acceptance|throughput|phase|phase-probe] [--draft-selection-interval N] "
-           "[--ram-kv-window auto|N] [--ram-kv-ratio R] [--ram-kv-budget-bytes N] "
-           "[--default-max-tokens N] [--max-output-tokens N] "
-           "[--vision] [--vision-device gpu|gpu-tp4|cpu] [--vision-max-tokens N] [--no-cuda-graph] [--no-prefix-reuse] "
-           "[--vision-api-base-url URL --vision-api-model ID [--vision-api-key KEY]] "
-           "[--lm-head-draft] [--no-thinking] [--thinking-budget N] [--preserve-thinking] [--cors] "
-           "[--temperature F] [--top-p F] [--top-k N] [--min-p F] [--presence-penalty F] "
-           "[--frequency-penalty F] [--seed N] [--greedy]\n"
-           "       serves OpenAI Responses/Chat Completions and Anthropic Messages endpoints\n"
-           "       --prefill-decode-rounds N: experimental decode rounds between prefill steps (1..64, default 1); larger values delay the new request's first token\n"
-           "       --volta-long-attention: experimental complete-history SM70 TP2/TP4 INT8 attention (1..8 requests); floating-point output may differ\n"
-           "       --volta-fast-decode: experimental QUASAR TP1/TP2/TP4 Text NVFP4 FP32 epilogues and packed MTP W8, or Qwen4 NVFP4 FP16 activations/FP32 compute; output may differ. With --lm-head-draft, QUASAR TP1 uses the first 65536 artifact proposal rows.\n"
-           "       --qwen4-short-dense-attention: experimental short dense attention on Qwen4 TP4 fixed DFlash2-7, TP4 MTP3/4 or text/CPU Vision TP2 W16 MTP3/4 with --volta-fast-decode. Outputs may differ.\n"
-           "       --qwen4-mtp4-draft-dense-attention  Experimental Qwen4 TP2/TP4 MTP3/4 head-local draft attention. Requires short dense attention. Outputs may differ.\n"
-           "       --qwen4-mtp4-target-dense-attention  Experimental Qwen4 TP4 MTP4 head-local target attention with FP32 partial sums. Requires short dense attention. Outputs may differ.\n"
-           "       --qwen4-df2-row-prefill uses experimental TP4 DF2 or long MTP3/4 row-sharded prefill above 256 tokens with W16 decode. Outputs can change.\n"
-           "       --qwen4-df2-long-context enables TP4/C1 fixed DF2 W16 decode after prefill with independent long-query plans. Outputs can change.\n"
-           "--qwen4-hcx-w16 enables experimental W16 hyper-connections for Qwen4 TP2/TP4 MTP3/4 prompts through 2051 tokens; TP2 supports text and CPU Vision.\n"
-           "       --qwen4-mtp4-long-context  Experimental Qwen4 TP2/TP4 long-context MTP3/4. Requires W16 and early verification. Outputs may differ.\n"
-           "       --qwen4-mtp4-early-verify enables experimental early verification and proposal reranking for Qwen4 N8/K16 TP2/TP4 MTP3/4 with short dense attention and --lm-head-draft. Greedy prompts up to 2051 tokens are eligible.\n"
-           "       --esp-vectors FILE [--esp-strength F]: experimental QUASAR v3 TP2/TP4 Text residual projection (default off, strength 0.25 with FILE; range (0,1]).\n"
-           "       --mtp-adaptive: adapt each MTP request's draft length within --draft-tokens\n"
-           "       --draft-selection: fixed keeps the selected backend; acceptance/throughput switch Qwen4 TP4 text between native MTP4 and DFlash2-7. Requires --spec dflash --draft-tokens 7. Indexed long-MTP C1 supports phase (MTP then DF2) and phase-probe (also sample DF2 during reasoning).\n"
-           "       --draft-selection-interval: positive committed-token decision interval (default 512); ordinary MTP retains draft lengths 1..5\n"
-           "       --ram-kv-window: approximate history retrieval for SM70 27B None/MTP (TP2 PP1 concurrency 1..8) or Qwen4 TP2 Text/CPU Vision None/MTP (one request)\n"
-           "       Qwen4 TP2 W16 --ram-kv-window auto fits both GPUs with 160 MiB headroom unless --kv-capacity is set.\n"
-           "       27B TP1/TP2 PP1 CPU Vision uses the complete resident window for media requests\n"
-           "       --ram-kv-ratio: context tokens per GPU token (default 1.7); specify 1 with a cap for a fixed window\n"
-           "       --pending-timeout-ms defaults to 600000 for concurrent RAM-KV, 30000 otherwise\n"
-           "       RAM archive budget defaults to 32000000000 bytes (not process RSS); disabled without the window option\n"
-           "       --default-max-tokens defaults to " +
-           std::to_string(kDefaultMaxTokens) +
-           " when omitted\n"
-           "       --max-output-tokens N: reject requests above N output tokens; 0 disables this ceiling\n"
-           "       --max-request-mib defaults to 384 and is enforced before JSON parsing\n"
-           "       --media-cache-mib defaults to 1024; 0 disables retained media reuse\n"
-           "       --media-live-mib defaults to 2048 and bounds all live BF16 patch payloads\n"
-           "       --media-preprocess-threads defaults to 0 (auto, at most 16 workers)\n"
-           "       --request-log-jsonl appends full-precision server/request records\n"
-           "       --model-id overrides the artifact identity.model_id reported by the server\n"
-           "       Responses state is process-local and bounded to 1024 records / 256 MiB by "
-           "default\n"
-           "       --log-stats-interval-ms defaults to 5000; 0 disables periodic throughput logs\n"
-           "       --vision enables media; --vision-device gpu (default) or cpu selects the encoder\n"
-           "       --vision-api-base-url and --vision-api-model use an external OpenAI-compatible image captioner\n"
-           "       --qwen4-vision-max-item-tokens N bounds one image/video tower workspace (1..32768);\n"
-           "       its default is 32768. Larger aggregate budgets retain separate prompt embeddings.\n"
-           "       --vision-max-tokens N bounds merged visual tokens per prompt (1..65536, target dependent; default 32768)\n"
-           "       independently of text context; smaller budgets reduce reserved Vision memory\n"
-           "       --kv-capacity auto leaves " +
-           std::to_string(kDefaultKvCapacityHeadroomBytes / (1024ULL * 1024ULL)) +
-           " MiB of sizing headroom by default (160 MiB for Qwen4 TP2 W16 complete GPU KV)\n"
-           "       --prefix-cache-tokens N: historical host KV budget, default 384000; 0 disables history.\n"
-           "       --no-prefix-reuse disables compatible-prefix caching (enabled by default).\n"
-           "       Prefix reuse supports parallel Text/MTP, including exact prompt hits.\n"
-           "       Text/None/MTP also restores RAM state checkpoints within a shared prefix\n"
-           "       (up to 2 GiB active state RAM); historical branches also retain exact host KV\n"
-           "       under the token budget plus a separate 2 GiB archived state cap. Suffixes are recomputed.\n"
-           "       Vision/DFlash/RAM-KV retain frontier and turn/response checkpoint reuse.\n"
-           "       --preserve-thinking retains closed-turn assistant reasoning in later prompts\n"
-           "       sampler defaults come from the loaded model and resolved thinking mode; "
-           "server flags and request fields override individual values.\n"
-           "       --greedy forces temperature 0 (exact argmax).\n"
-           "       --tp selects the tensor-parallel degree (default 1); --tp 2 splits the model "
-           "across two GPUs and requires --devices; it supports --spec mtp, --spec dflash and "
-           "--vision.\n"
-           "       --tp 4 supports SM70 Qwen3.8-27B NVFP4/native FP8 Text/MTP with "
-           "--devices 0,1,2,3. QUASAR also supports experimental Vision/None/MTP "
-           "and Text/DFlash2 with --max-concurrency 1.\n"
-           "       --pp 2 selects SM70 Qwen3.8 NVFP4/QUASAR layer pipeline "
-           "execution with --tp 1 --devices 0,1 (Text/None/MTP, max-concurrency 1). "
-           "--pipeline-chunks 1..8 controls the prefill wave (default 8; 1 is serial).\n"
-           "       --devices lists --tp * --pp device ids, e.g. --devices 1 for --tp 1, or "
-           "--devices 0,1 for --tp 2. When given together with --device they must agree on the "
-           "primary device.\n"
-           "       --rope selects the rotary regime (default native: the checkpoint\'s own RoPE and "
-           "its registered 262144-position ceiling). --rope yarn applies YaRN frequency correction "
-           "and raises the --max-context ceiling to --yarn-origin x --yarn-factor (at most "
-           "1048576); --yarn-origin must equal the artifact\'s registered native capacity (262144) "
-           "and defaults to it, --yarn-factor defaults to 4.0. YaRN works at either --tp width and "
-           "is rejected with --vision or --spec dflash.\n"
-           "       --no-cuda-graph runs decode eagerly. At --tp 2 that is the same two-stream "
-           "forward pass with cross-device event synchronization, in place of one captured "
-           "cross-device graph; it is the escape hatch if capture ever misbehaves, and it "
-           "produces the same tokens.\n";
+    return render_serve_help_text(argv0, serve_help_colors_enabled());
 }
 
 ServeOptions parse_serve_options(int argc, char** argv) {
@@ -229,9 +458,16 @@ ServeOptions parse_serve_options(int argc, char** argv) {
     bool pending_timeout_explicit    = false;
     bool device_explicit             = false;
     bool devices_explicit            = false;
-    if (argc >= 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
-        options.help_requested = true;
-        return options;
+    if (argc >= 2) {
+        const std::string first = argv[1];
+        if (first == "--help" || first == "-h") {
+            options.help_requested = true;
+            return options;
+        }
+        if (first == "--help-json") {
+            options.help_json_requested = true;
+            return options;
+        }
     }
     if (argc < 2) { throw std::invalid_argument("artifact path is required"); }
     options.artifact_path = argv[1];
@@ -479,6 +715,8 @@ ServeOptions parse_serve_options(int argc, char** argv) {
             options.sampling_overrides.seed = parse_u64(require_value("--seed"), "seed");
         } else if (arg == "--greedy") {
             options.greedy = true;
+        } else if (arg == "--help-json") {
+            options.help_json_requested = true;
         } else {
             throw std::invalid_argument("unknown argument: " + arg);
         }

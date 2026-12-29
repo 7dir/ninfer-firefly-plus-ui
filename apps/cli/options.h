@@ -12,6 +12,7 @@ namespace ninfer::cli {
 
 struct Options {
     bool help_requested = false;
+    bool help_json_requested = false;
 
     std::filesystem::path artifact_path;
     std::string prompt;
@@ -78,5 +79,7 @@ struct Options {
 
 [[nodiscard]] Options parse_options(int argc, char** argv);
 [[nodiscard]] std::string usage_text(const char* argv0);
+[[nodiscard]] std::string render_help_text(const char* argv0, bool use_color);
+[[nodiscard]] std::string help_json();
 
 } // namespace ninfer::cli
