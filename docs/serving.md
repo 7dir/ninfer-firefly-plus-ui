@@ -906,6 +906,13 @@ non-thinking mode. Qwen3.6-35B-A3B differs only in its thinking presence penalty
 Frequency penalty is `0` for all registered presets. Process flags override registered values,
 request fields override process flags, and `--greedy` finally forces temperature `0`.
 
+For Qwen4 MTP, repeated text under greedy decoding can be investigated by removing
+`--greedy` and trying `--temperature 1 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0`.
+Check for client overrides, especially `temperature: 0`. This is a
+[user-reported workaround](https://github.com/tuxKOH/firefly/issues/35), with no guarantee
+against repetition. DFlash2 requires greedy decoding. If the host resets or a GPU drops
+off the bus, stop testing and check the hardware event logs before resuming.
+
 Run `./build/apps/ninfer-serve --help` for the exact option contract.
 
 ## Structured request log
