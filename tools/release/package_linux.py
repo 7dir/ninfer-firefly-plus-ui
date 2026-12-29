@@ -177,7 +177,7 @@ def main() -> None:
         'cpu_blas': 'OpenBLAS 0.3.30, static, DYNAMIC_ARCH=1, USE_THREAD=0',
     }
     (destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    shutil.copy2(repo / 'docs/prebuilt.md', destination / 'README.md')
+    shutil.copy2(repo / 'docs/general/prebuilt.md', destination / 'README.md')
     # Help must work with only the package directory on the dynamic library path.
     for executable in ('ninfer', 'ninfer-serve', 'ninfer_bench'):
         result = subprocess.run([str(destination / 'bin' / executable), '--help'],

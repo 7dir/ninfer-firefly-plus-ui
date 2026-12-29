@@ -505,10 +505,13 @@ if(NINFER_BUILD_SERVE)
     serve/generation_service.cpp
     serve/external_vision.cpp
     serve/request_log.cpp
+    serve/routes_schema.cpp
+    serve/static_files.cpp
     serve/live_http.cpp
     serve/http_server.cpp
     serve/responses_http.cpp
-    serve/serve_options.cpp)
+    serve/serve_options.cpp
+    serve/startup_banner.cpp)
   ninfer_internal_includes(ninfer_serve)
   target_include_directories(ninfer_serve PRIVATE
     ${PROJECT_SOURCE_DIR}/third_party/cpp-httplib)
