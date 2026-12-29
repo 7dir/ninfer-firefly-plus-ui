@@ -1,7 +1,7 @@
 // NINFER_ARTIFACT_PROFILE_OVERRIDE: declared identity -> weights profile override.
 // Pure registry test: no artifact or GPU required.
 #include "artifact/reader.h"
-#include "targets/qwen3_6_27b/package.h"
+#include "ninfer/targets/qwen3_6_27b/package.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -49,7 +49,7 @@ int main() {
         set_override("qwen3.8-27b/nvfp4=not-a-profile");
         bool threw = false;
         try {
-            ninfer::targets::qwen3_6_27b::Package::resolve_weights(ressl_like());
+            (void)ninfer::targets::qwen3_6_27b::Package::resolve_weights(ressl_like());
         } catch (const std::runtime_error&) { threw = true; }
         require(threw, "unknown target profile fails loudly");
 

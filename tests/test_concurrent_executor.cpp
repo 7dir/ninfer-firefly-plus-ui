@@ -396,6 +396,9 @@ private:
 };
 
 struct ScriptedPackage {
+    using PreparedPrompt  = q36::PreparedPrompt;
+    using OutputSession   = q36::OutputSession;
+    using PublishedOutput = q36::PublishedOutput;
     using Program         = ScriptedProgram;
     using RequestBasePlan = ScriptedPlan;
     using RequestPlan     = ScriptedPlan;
