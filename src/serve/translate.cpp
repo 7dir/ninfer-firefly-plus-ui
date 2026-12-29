@@ -130,21 +130,21 @@ ResolvedPromptSemantics resolve_prompt_semantics(const GenerationRequest& reques
     auto template_effort = requested;
     if (request.map_responses_reasoning_effort) {
         const auto& efforts = capabilities.reasoning_effort;
-        if (capabilities.enable_thinking && !efforts.low && !efforts.medium && !efforts.xhigh) {
+        if (capabilities.enable_thinking && !efforts.low && !efforts.medium && !efforts.high && !efforts.xhigh) {
             // Toggle-only templates support thinking, without a graded token budget.
             return result;
         }
-        switch (requested) {
-        case RequestedReasoningEffort::Minimal:
-            template_effort = RequestedReasoningEffort::Low;
-            break;
-        case RequestedReasoningEffort::High:
-        case RequestedReasoningEffort::Max:
-            template_effort = RequestedReasoningEffort::XHigh;
-            break;
-        default:
-            break;
-        }
+        // switch (requested) {
+        // case RequestedReasoningEffort::Minimal:
+        //     template_effort = RequestedReasoningEffort::Low;
+        //     break;
+        // case RequestedReasoningEffort::High:
+        // case RequestedReasoningEffort::Max:
+        //     template_effort = RequestedReasoningEffort::XHigh;
+        //     break;
+        // default:
+        //     break;
+        // }
     }
     switch (template_effort) {
     case RequestedReasoningEffort::Low:
@@ -153,11 +153,13 @@ ResolvedPromptSemantics resolve_prompt_semantics(const GenerationRequest& reques
     case RequestedReasoningEffort::Medium:
         result.reasoning_effort = ninfer::ReasoningEffort::Medium;
         break;
+    case RequestedReasoningEffort::High:
+        result.reasoning_effort = ninfer::ReasoningEffort::High;
+        break;
     case RequestedReasoningEffort::XHigh:
         result.reasoning_effort = ninfer::ReasoningEffort::XHigh;
         break;
     case RequestedReasoningEffort::Minimal:
-    case RequestedReasoningEffort::High:
     case RequestedReasoningEffort::Max:
         invalid_prompt_option("reasoning effort '" +
                                   std::string(requested_reasoning_effort_name(requested)) +
