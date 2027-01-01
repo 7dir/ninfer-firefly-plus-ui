@@ -289,6 +289,10 @@ int main(int argc, char** argv) {
             std::cout << ninfer::cli::usage_text(argv[0]);
             return 0;
         }
+        if (cli.help_json_requested) {
+            std::cout << ninfer::cli::help_json();
+            return 0;
+        }
 
         ninfer::PromptInput input =
             cli.messages_path.empty()

@@ -10,10 +10,15 @@
 #include <chrono>
 #include <csignal>
 #include <cstddef>
+#include <cstdlib>
+#include <dlfcn.h>
 #include <exception>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string_view>
+#include <unistd.h>
 #include <utility>
 
 #ifdef NINFER_WITH_PROMETHEUS
@@ -126,6 +131,10 @@ int main(int argc, char** argv) {
             std::cout << ninfer::serve::serve_usage_text(argv[0]);
             return 0;
         }
+        if (options.help_json_requested) {
+            std::cout << ninfer::serve::serve_help_json() << '\n';
+            return 0;
+        }
 
         if (estimate) {
             const auto plan = ninfer::estimate_qwen4_memory(ninfer::serve::make_engine_options(options));
@@ -198,6 +207,31 @@ int main(int argc, char** argv) {
                      << " media-live=" << format_bytes(media.live_capacity_bytes);
         }
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, capacity.str());
+
+        {
+            ninfer::serve::BannerData banner;
+            banner.build_version = ninfer::serve::kBuildVersion;
+            banner.environment_line = environment_line();
+            banner.memory_line = memory_line();
+            banner.model_line = options.artifact_path + ' ' + server.public_model_id();
+            std::string devices;
+            for (std::size_t index = 0; index < options.devices.size(); ++index) {
+                if (index != 0) { devices += ','; }
+                devices += std::to_string(options.devices[index]);
+            }
+            std::string spec = "spec=" + speculative_backend_name(options.speculative.backend);
+            if (options.speculative.backend != ninfer::SpeculativeBackend::None) {
+                spec += "/drafts=" + std::to_string(options.speculative.draft_tokens);
+            }
+            banner.parameter_lines = {"tp=" + std::to_string(options.tp),
+                                      "devices=" + devices,
+                                      "max-context=" + std::to_string(memory.max_context),
+                                      "kv-dtype=" + kv_cache_storage_name(memory.kv_cache),
+                                      spec};
+            const bool banner_color = ninfer::serve::startup_banner_colors_enabled(
+                isatty(STDOUT_FILENO) != 0, env_view("NO_COLOR"), env_view("TERM"));
+            std::cout << ninfer::serve::render_startup_banner(banner, banner_color);
+        }
 
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, "warming up...");
         // service.warmup();
