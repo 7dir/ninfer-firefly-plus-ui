@@ -136,76 +136,76 @@ const std::vector<HelpEntry>& cli_help_entries() {
         {"--prompt", "input", "string", "", "", "Prompt text (exclusive with --messages)."},
         {"--messages", "input", "file", "", "", "Messages JSON file (exclusive with --prompt)."},
         {"--max-new", "input", "int", "128", "", "Maximum new tokens to generate."},
-        {"--raw-output", "input", "bool", "", "", "Stream raw answer content only."},
-        {"--print-token-ids", "input", "bool", "", "", "Print token ids alongside content."},
-        {"--ignore-eos", "input", "bool", "", "", "Drop the checkpoint end-of-turn tokens from the stop policy."},
+        {"--raw-output", "input", "bool", "", "[true|false]", "Stream raw answer content only."},
+        {"--print-token-ids", "input", "bool", "", "[true|false]", "Print token ids alongside content."},
+        {"--ignore-eos", "input", "bool", "", "[true|false]", "Drop the checkpoint end-of-turn tokens from the stop policy."},
         // model / context
-        {"--max-context", "model", "int", "2048", "", "Maximum context window in tokens."},
+        {"--max-context", "model", "int", "2048", ">= 1", "Maximum context window in tokens."},
         {"--rope", "model", "enum", "native", "native|yarn", "Rotary regime."},
-        {"--yarn-factor", "model", "float", "4.0", "[1,64]", "YaRN frequency correction factor."},
-        {"--yarn-origin", "model", "int", "262144", "", "YaRN origin capacity (artifact native capacity)."},
+        {"--yarn-factor", "model", "float", "4.0", "1.0..64.0", "YaRN frequency correction factor."},
+        {"--yarn-origin", "model", "int", "262144", "1..1048576", "YaRN origin capacity (artifact native capacity)."},
         // memory / kv
         {"--kv-capacity", "memory", "int|auto", "2048", "auto|N", "KV cache capacity in tokens, or auto."},
         {"--kv-dtype", "memory", "enum", "bf16", "bf16|int8", "KV cache storage dtype."},
-        {"--prefill-chunk", "memory", "int", "1024", "", "Prefill chunk size in tokens."},
-        {"--prefix-cache-tokens", "memory", "int", "384000", "", "Historical host KV budget; 0 disables history."},
+        {"--prefill-chunk", "memory", "int", "1024", ">= 128", "Prefill chunk size in tokens."},
+        {"--prefix-cache-tokens", "memory", "int", "384000", ">= 0", "Historical host KV budget; 0 disables history."},
         {"--ram-kv-window", "memory", "enum", "0", "auto|N",
          "Approximate RAM-KV retrieval window; auto bounds it by context and ratio; 0 disables."},
-        {"--ram-kv-ratio", "memory", "float", "1.7", "[1,64]",
+        {"--ram-kv-ratio", "memory", "float", "1.7", "1.0..64.0",
          "Context tokens per GPU token for RAM-KV."},
-        {"--ram-kv-budget-bytes", "memory", "bytes", "32000000000", "",
+        {"--ram-kv-budget-bytes", "memory", "bytes", "32000000000", ">= 0",
          "RAM-KV archive budget in bytes (not process RSS)."},
         // devices
-        {"--device", "devices", "int", "0", "", "Primary GPU device id."},
+        {"--device", "devices", "int", "0", ">= 0", "Primary GPU device id."},
         {"--tp", "devices", "int", "1", "1|2|4", "Tensor-parallel degree."},
         {"--pp", "devices", "int", "1", "1|2", "Pipeline-parallel degree."},
-        {"--pipeline-chunks", "devices", "int", "8", "[1,8]", "Prefill wave chunks."},
+        {"--pipeline-chunks", "devices", "int", "8", "1..8", "Prefill wave chunks."},
         {"--devices", "devices", "string", "", "", "Comma-separated device ids, one per tp*pp rank."},
-        {"--storage-device", "devices", "int", "-1", "",
+        {"--storage-device", "devices", "int", "-1", ">= -1",
          "Second GPU for VMM-backed routed experts; -1 disables."},
-        {"--no-cuda-graph", "devices", "bool", "", "",
+        {"--no-cuda-graph", "devices", "bool", "", "[true|false]",
          "Run decode eagerly instead of capturing CUDA graphs."},
         // speculative
         {"--spec", "speculative", "enum", "none", "mtp|dflash", "Speculative decoding backend."},
-        {"--draft-tokens", "speculative", "int", "0", "", "Number of draft tokens."},
-        {"--mtp-adaptive", "speculative", "bool", "", "", "Adapt MTP draft length within --draft-tokens."},
+        {"--draft-tokens", "speculative", "int", "0", ">= 0", "Number of draft tokens."},
+        {"--mtp-adaptive", "speculative", "bool", "", "[true|false]", "Adapt MTP draft length within --draft-tokens."},
         {"--draft-selection", "speculative", "enum", "fixed", "fixed|acceptance|throughput|phase|phase-probe", "Draft selection policy."},
-        {"--draft-selection-interval", "speculative", "int", "512", "", "Committed-token decision interval."},
-        {"--lm-head-draft", "speculative", "bool", "", "", "Use the optimized proposal head."},
+        {"--draft-selection-interval", "speculative", "int", "512", ">= 1", "Committed-token decision interval."},
+        {"--lm-head-draft", "speculative", "bool", "", "[true|false]", "Use the optimized proposal head."},
         // vision
-        {"--vision", "vision", "bool", "", "", "Enable image/video input."},
+        {"--vision", "vision", "bool", "", "[true|false]", "Enable image/video input."},
         {"--vision-device", "vision", "enum", "gpu", "gpu|gpu-tp4|cpu", "Vision encoder device."},
-        {"--vision-max-tokens", "vision", "int", "32768", "[1,65536]", "Merged visual tokens per prompt."},
-        {"--qwen4-vision-max-item-tokens", "vision", "int", "32768", "[1,32768]", "One image/video tower workspace."},
+        {"--vision-max-tokens", "vision", "int", "32768", "1..65536", "Merged visual tokens per prompt."},
+        {"--qwen4-vision-max-item-tokens", "vision", "int", "32768", "1..32768", "One image/video tower workspace."},
         // reasoning
-        {"--no-thinking", "reasoning", "bool", "", "", "Disable reasoning."},
-        {"--thinking-budget", "reasoning", "int", "", "", "Reasoning token budget."},
+        {"--no-thinking", "reasoning", "bool", "", "[true|false]", "Disable reasoning."},
+        {"--thinking-budget", "reasoning", "int", "", ">= 1", "Reasoning token budget."},
         {"--reasoning-effort", "reasoning", "enum", "", "low|medium|high|xhigh", "Reasoning effort."},
         {"--reasoning-stop", "reasoning", "string", "", "", "Stop string that ends reasoning."},
         // sampling
-        {"--temperature", "sampling", "float", "", "", "Sampling temperature."},
-        {"--top-p", "sampling", "float", "", "", "Nucleus sampling top-p."},
-        {"--top-k", "sampling", "int", "", "", "Top-k sampling."},
-        {"--min-p", "sampling", "float", "", "", "Minimum-p sampling."},
-        {"--presence-penalty", "sampling", "float", "", "", "Presence penalty."},
-        {"--frequency-penalty", "sampling", "float", "", "", "Frequency penalty."},
-        {"--seed", "sampling", "int", "", "", "Sampling seed."},
-        {"--greedy", "sampling", "bool", "", "", "Force temperature 0 (exact argmax)."},
+        {"--temperature", "sampling", "float", "", "0.0..2.0", "Sampling temperature."},
+        {"--top-p", "sampling", "float", "", "0.0..1.0", "Nucleus sampling top-p."},
+        {"--top-k", "sampling", "int", "", ">= 0", "Top-k sampling."},
+        {"--min-p", "sampling", "float", "", "0.0..1.0", "Minimum-p sampling."},
+        {"--presence-penalty", "sampling", "float", "", "-2.0..2.0", "Presence penalty."},
+        {"--frequency-penalty", "sampling", "float", "", "-2.0..2.0", "Frequency penalty."},
+        {"--seed", "sampling", "int", "", ">= 0", "Sampling seed."},
+        {"--greedy", "sampling", "bool", "", "[true|false]", "Force temperature 0 (exact argmax)."},
         {"--stop", "sampling", "string", "", "", "Stop string (repeatable)."},
-        {"--stop-token-id", "sampling", "int", "", "", "Stop token id (repeatable)."},
+        {"--stop-token-id", "sampling", "int", "", ">= 0", "Stop token id (repeatable)."},
         // experimental
-        {"--volta-long-attention", "experimental", "bool", "", "", "Experimental complete-history INT8 attention."},
-        {"--volta-fast-decode", "experimental", "bool", "", "", "Experimental fast decode profile."},
-        {"--qwen4-short-dense-attention", "experimental", "bool", "", "", "Experimental short dense attention."},
-        {"--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "", "", "Experimental MTP4 draft dense attention."},
-        {"--qwen4-mtp4-target-dense-attention", "experimental", "bool", "", "", "Experimental MTP4 target dense attention."},
-        {"--qwen4-mtp4-early-verify", "experimental", "bool", "", "", "Experimental early verification."},
-        {"--qwen4-df2-row-prefill", "experimental", "bool", "", "", "Experimental DF2 row-sharded prefill."},
-        {"--qwen4-df2-long-context", "experimental", "bool", "", "", "Experimental TP4/C1 fixed DF2 long context."},
-        {"--qwen4-hcx-w16", "experimental", "bool", "", "", "Experimental W16 hyper-connections."},
-        {"--qwen4-mtp4-long-context", "experimental", "bool", "", "", "Experimental Qwen4 long-context MTP4."},
-        {"--help", "meta", "bool", "", "", "Print this help and exit."},
-        {"--help-json", "meta", "bool", "", "", "Print all options as JSON and exit."},
+        {"--volta-long-attention", "experimental", "bool", "", "[true|false]", "Experimental complete-history INT8 attention."},
+        {"--volta-fast-decode", "experimental", "bool", "", "[true|false]", "Experimental fast decode profile."},
+        {"--qwen4-short-dense-attention", "experimental", "bool", "", "[true|false]", "Experimental short dense attention."},
+        {"--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "", "[true|false]", "Experimental MTP4 draft dense attention."},
+        {"--qwen4-mtp4-target-dense-attention", "experimental", "bool", "", "[true|false]", "Experimental MTP4 target dense attention."},
+        {"--qwen4-mtp4-early-verify", "experimental", "bool", "", "[true|false]", "Experimental early verification."},
+        {"--qwen4-df2-row-prefill", "experimental", "bool", "", "[true|false]", "Experimental DF2 row-sharded prefill."},
+        {"--qwen4-df2-long-context", "experimental", "bool", "", "[true|false]", "Experimental TP4/C1 fixed DF2 long context."},
+        {"--qwen4-hcx-w16", "experimental", "bool", "", "[true|false]", "Experimental W16 hyper-connections."},
+        {"--qwen4-mtp4-long-context", "experimental", "bool", "", "[true|false]", "Experimental Qwen4 long-context MTP4."},
+        {"--help", "meta", "bool", "", "[true|false]", "Print this help and exit."},
+        {"--help-json", "meta", "bool", "", "[true|false]", "Print all options as JSON and exit."},
     };
     return entries;
 }
@@ -278,9 +278,14 @@ std::string render_help_text(const char* argv0, bool use_color) {
 
     const help::Styles st = help::monokai();
     std::string out;
-    out += help::paint(use_color, st.section, "Usage: ");
-    out += std::string(argv0 != nullptr ? argv0 : "ninfer") +
-           " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
+    out += std::string(160, '=') + "\n";
+    out += help::paint(use_color, st.section, " Usage    : ") + std::string(argv0 != nullptr ? argv0 : "ninfer") + " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n";
+    out += help::paint(use_color, st.section, " Server   : ") + "OpenAI-compatible LLM inference cli. Firefly (Ninfer).\n";
+    out += help::paint(use_color, st.section, " Hardware : ") + "NVIDIA Tesla V100 (Volta sm70) GPUs, x2 x4 Config. NVLink. PCIe.\n";
+    out += help::paint(use_color, st.section, " Models   : ") + "qwen3.8-27b, qwen4-35\n";
+    out += help::paint(use_color, st.section, " Version  : ") + "0.4.2-7dir\n";
+    out += help::paint(use_color, st.section, " Homepage : ") + "https://github.com/tuxKOH/firefly\n";
+    out += std::string(160, '=') + "\n" + "\n";
     out += help::render_table(rows, sections, use_color);
     return out;
 }

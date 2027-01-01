@@ -368,10 +368,15 @@ std::string render_serve_help_text(const char* argv0, bool use_color) {
     const char* prog = (argv0 != nullptr && *argv0 != '\0') ? argv0 : "ninfer-serve";
     const help::Styles st = help::monokai();
     std::ostringstream out;
-    out << help::paint(use_color, st.section, "Usage : ") << prog << " <model.ninfer> [options]\n";
-    out << help::paint(use_color, st.section, "Server: ")
-        << "Ninfer Firefly OpenAI-compatible Server 2 or 4 Tesla V100 (Volta) GPUs over NVLink.\n";
-    out << help::paint(use_color, st.section, "Models: ") << "qwen3.8-27b, qwen4-35\n\n";
+    // out << help::paint(use_color, st.section, std::string(120, '=')) << '\n';
+    out << std::string(160, '=') << "\n";
+    out << help::paint(use_color, st.section, " Usage    : ") << prog << " <model.ninfer> [options]\n";
+    out << help::paint(use_color, st.section, " Server   : ") << "OpenAI-compatible LLM inference Server. Firefly (Ninfer).\n";
+    out << help::paint(use_color, st.section, " Hardware : ") << "NVIDIA Tesla V100 (Volta sm70) GPUs, x2 x4 Config. NVLink. PCIe.\n";
+    out << help::paint(use_color, st.section, " Models   : ") << "qwen3.8-27b, qwen4-35\n";
+    out << help::paint(use_color, st.section, " Version  : ") << "0.4.2-7dir\n";
+    out << help::paint(use_color, st.section, " Homepage : ") << "https://github.com/tuxKOH/firefly\n";
+    out << std::string(160, '=') << "\n" << "\n";
     out << help::render_table(rows, sections, use_color);
     return out.str();
 }
