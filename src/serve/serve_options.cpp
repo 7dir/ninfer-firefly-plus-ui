@@ -175,50 +175,50 @@ std::vector<HelpOptionEntry> build_help_registry() {
     // network
     entries.push_back(help_option("--host", "network", "string", "127.0.0.1", "",
         "Bind address for the HTTP server."));
-    entries.push_back(help_option("--port", "network", "int", "8080", "[1,65535]",
+    entries.push_back(help_option("--port", "network", "int", "8080", "1..65535",
         "TCP port for the HTTP server."));
     entries.push_back(help_option("--api-key", "network", "string", "", "",
         "Bearer token clients must present; empty disables authentication."));
-    entries.push_back(help_option("--cors", "network", "bool", "false", "",
+    entries.push_back(help_option("--cors", "network", "bool", "false", "[true|false]",
         "Send permissive CORS headers for browser UIs."));
     // model
-    entries.push_back(help_option("--max-context", "model", "int", "8192", "",
+    entries.push_back(help_option("--max-context", "model", "int", "8192", ">= 1",
         "Maximum context tokens per request; the ceiling depends on --rope."));
     entries.push_back(help_option("--rope", "model", "enum", "native", "native|yarn",
         "Rotary regime; yarn raises the --max-context ceiling."));
-    entries.push_back(help_option("--yarn-factor", "model", "float", "4.0", "[1,64]",
+    entries.push_back(help_option("--yarn-factor", "model", "float", "4.0", "1.0..64.0",
         "YaRN frequency correction factor."));
-    entries.push_back(help_option("--yarn-origin", "model", "int", "262144", "[1,1048576]",
+    entries.push_back(help_option("--yarn-origin", "model", "int", "262144", "1..1048576",
         "YaRN origin position; must equal the artifact's registered native capacity."));
     entries.push_back(help_option("--kv-capacity", "model", "int", "", "auto|N",
         "KV cache capacity in tokens; derived from --max-context when omitted."));
     entries.push_back(help_option("--kv-dtype", "model", "enum", "bf16", "bf16|int8",
         "KV cache storage dtype."));
     // memory
-    entries.push_back(help_option("--prefix-cache-tokens", "memory", "int", "384000", "",
+    entries.push_back(help_option("--prefix-cache-tokens", "memory", "int", "384000", ">= 0",
         "Historical host KV budget in tokens; 0 disables history."));
-    entries.push_back(help_option("--no-prefix-reuse", "memory", "bool", "true", "true|false",
+    entries.push_back(help_option("--no-prefix-reuse", "memory", "bool", "true", "[true|false]",
         "Disable compatible-prefix caching (enabled by default)."));
     entries.push_back(help_option("--ram-kv-window", "memory", "enum", "0", "auto|N",
         "Approximate RAM-KV retrieval window; auto bounds it by context and ratio; 0 disables."));
-    entries.push_back(help_option("--ram-kv-ratio", "memory", "float", "1.7", "[1,64]",
+    entries.push_back(help_option("--ram-kv-ratio", "memory", "float", "1.7", "1.0..64.0",
         "Context tokens per GPU token for RAM-KV."));
-    entries.push_back(help_option("--ram-kv-budget-bytes", "memory", "bytes", "32000000000", "",
+    entries.push_back(help_option("--ram-kv-budget-bytes", "memory", "bytes", "32000000000", ">= 0",
         "RAM-KV archive budget in bytes (not process RSS)."));
-    entries.push_back(help_option("--max-request-mib", "memory", "int", "384", "",
+    entries.push_back(help_option("--max-request-mib", "memory", "int", "384", ">= 1",
         "Maximum request body size in MiB; enforced before JSON parsing."));
-    entries.push_back(help_option("--media-cache-mib", "memory", "int", "1024", "",
+    entries.push_back(help_option("--media-cache-mib", "memory", "int", "1024", ">= 0",
         "Retained media reuse cache in MiB; 0 disables."));
-    entries.push_back(help_option("--media-live-mib", "memory", "int", "2048", "",
+    entries.push_back(help_option("--media-live-mib", "memory", "int", "2048", ">= 0",
         "Bound on all live BF16 patch payloads in MiB."));
-    entries.push_back(help_option("--media-preprocess-threads", "memory", "int", "0", "[0,64]",
+    entries.push_back(help_option("--media-preprocess-threads", "memory", "int", "0", "0..64",
         "Media preprocessing worker threads; 0 = auto (at most 16)."));
-    entries.push_back(help_option("--response-store-max-records", "memory", "int", "1024", "",
+    entries.push_back(help_option("--response-store-max-records", "memory", "int", "1024", ">= 0",
         "Maximum Responses state records retained."));
-    entries.push_back(help_option("--response-store-max-mib", "memory", "int", "256", "",
+    entries.push_back(help_option("--response-store-max-mib", "memory", "int", "256", ">= 0",
         "Maximum Responses state size in MiB."));
     // devices
-    entries.push_back(help_option("--device", "devices", "int", "0", "",
+    entries.push_back(help_option("--device", "devices", "int", "0", ">= 0",
         "Primary device id."));
     entries.push_back(help_option("--tp", "devices", "int", "1", "1|2|4",
         "Tensor-parallel degree."));
@@ -226,41 +226,41 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "Pipeline-parallel degree."));
     entries.push_back(help_option("--devices", "devices", "string", "", "",
         "Comma-separated device ids, one per tp*pp rank."));
-    entries.push_back(help_option("--storage-device", "devices", "int", "-1", "",
+    entries.push_back(help_option("--storage-device", "devices", "int", "-1", ">= -1",
         "Second GPU for VMM-backed routed experts (35B storage mode); -1 disables."));
-    entries.push_back(help_option("--pipeline-chunks", "devices", "int", "8", "[1,8]",
+    entries.push_back(help_option("--pipeline-chunks", "devices", "int", "8", "1..8",
         "Prefill wave chunks for pipeline execution."));
-    entries.push_back(help_option("--no-cuda-graph", "devices", "bool", "", "",
+    entries.push_back(help_option("--no-cuda-graph", "devices", "bool", "", "[true|false]",
         "Run decode eagerly instead of capturing CUDA graphs."));
     // concurrency
-    entries.push_back(help_option("--max-concurrency", "concurrency", "int", "1", "[1,8]",
+    entries.push_back(help_option("--max-concurrency", "concurrency", "int", "1", "1..8",
         "Maximum active requests."));
-    entries.push_back(help_option("--max-pending-requests", "concurrency", "int", "16", "",
+    entries.push_back(help_option("--max-pending-requests", "concurrency", "int", "16", ">= 0",
         "Maximum queued pending requests."));
-    entries.push_back(help_option("--pending-timeout-ms", "concurrency", "int", "30000", "",
+    entries.push_back(help_option("--pending-timeout-ms", "concurrency", "int", "30000", ">= 0",
         "Timeout for pending requests in milliseconds."));
-    entries.push_back(help_option("--prefill-chunk", "concurrency", "int", "1024", "",
+    entries.push_back(help_option("--prefill-chunk", "concurrency", "int", "1024", ">= 128",
         "Prefill chunk size in tokens (multiple of 128)."));
-    entries.push_back(help_option("--prefill-decode-rounds", "concurrency", "int", "1", "[1,64]",
+    entries.push_back(help_option("--prefill-decode-rounds", "concurrency", "int", "1", "1..64",
         "Experimental decode rounds between prefill steps."));
-    entries.push_back(help_option("--prefill-decode-share", "concurrency", "int", "0", "[0,95]",
+    entries.push_back(help_option("--prefill-decode-share", "concurrency", "int", "0", "0..95",
         "Experimental prefill/decode sharing percentage; 0 disables."));
     // speculative
     entries.push_back(help_option("--spec", "speculative", "enum", "none", "mtp|dflash",
         "Speculative decoding backend."));
-    entries.push_back(help_option("--draft-tokens", "speculative", "int", "0", "",
+    entries.push_back(help_option("--draft-tokens", "speculative", "int", "0", ">= 0",
         "Number of draft tokens (mtp: 1-5, dflash: 1-15)."));
-    entries.push_back(help_option("--mtp-adaptive", "speculative", "bool", "", "",
+    entries.push_back(help_option("--mtp-adaptive", "speculative", "bool", "", "[true|false]",
         "Adapt each MTP request's draft length within --draft-tokens."));
     entries.push_back(help_option("--draft-selection", "speculative", "enum", "fixed",
         "fixed|acceptance|throughput|phase|phase-probe",
         "Draft selection policy."));
-    entries.push_back(help_option("--draft-selection-interval", "speculative", "int", "512", "",
+    entries.push_back(help_option("--draft-selection-interval", "speculative", "int", "512", ">= 1",
         "Positive committed-token decision interval."));
-    entries.push_back(help_option("--lm-head-draft", "speculative", "bool", "false", "",
+    entries.push_back(help_option("--lm-head-draft", "speculative", "bool", "false", "[true|false]",
         "Use the optimized proposal head."));
     // vision
-    entries.push_back(help_option("--vision", "vision", "bool", "false", "",
+    entries.push_back(help_option("--vision", "vision", "bool", "false", "[true|false]",
         "Enable media (image/video) input."));
     entries.push_back(help_option("--vision-device", "vision", "enum", "gpu", "gpu|gpu-tp4|cpu",
         "Vision encoder device."));
@@ -270,72 +270,72 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "External captioner model id."));
     entries.push_back(help_option("--vision-api-key", "vision", "string", "", "",
         "External captioner API key."));
-    entries.push_back(help_option("--vision-max-tokens", "vision", "int", "32768", "[1,65536]",
+    entries.push_back(help_option("--vision-max-tokens", "vision", "int", "32768", "1..65536",
         "Merged visual tokens per prompt."));
     entries.push_back(help_option("--qwen4-vision-max-item-tokens", "vision", "int", "32768",
-        "[1,32768]", "One image/video tower workspace bound."));
+        "1..32768", "One image/video tower workspace bound."));
     // thinking
-    entries.push_back(help_option("--no-thinking", "thinking", "bool", "", "",
+    entries.push_back(help_option("--no-thinking", "thinking", "bool", "", "[true|false]",
         "Disable thinking mode (enabled by default)."));
-    entries.push_back(help_option("--thinking-budget", "thinking", "int", "", "",
+    entries.push_back(help_option("--thinking-budget", "thinking", "int", "", ">= 1",
         "Thinking token budget (positive)."));
-    entries.push_back(help_option("--preserve-thinking", "thinking", "bool", "false", "",
+    entries.push_back(help_option("--preserve-thinking", "thinking", "bool", "false", "[true|false]",
         "Retain closed-turn assistant reasoning in later prompts."));
     // sampling
-    entries.push_back(help_option("--temperature", "sampling", "float", "", "[0,2]",
+    entries.push_back(help_option("--temperature", "sampling", "float", "", "0.0..2.0",
         "Override the model sampling temperature."));
-    entries.push_back(help_option("--top-p", "sampling", "float", "", "[0,1]",
+    entries.push_back(help_option("--top-p", "sampling", "float", "", "0.0..1.0",
         "Override the model top-p."));
-    entries.push_back(help_option("--top-k", "sampling", "int", "", "",
+    entries.push_back(help_option("--top-k", "sampling", "int", "", ">= 0",
         "Override the model top-k."));
-    entries.push_back(help_option("--min-p", "sampling", "float", "", "[0,1]",
+    entries.push_back(help_option("--min-p", "sampling", "float", "", "0.0..1.0",
         "Override the model min-p."));
-    entries.push_back(help_option("--presence-penalty", "sampling", "float", "", "[-2,2]",
+    entries.push_back(help_option("--presence-penalty", "sampling", "float", "", "-2.0..2.0",
         "Override the model presence penalty."));
-    entries.push_back(help_option("--frequency-penalty", "sampling", "float", "", "[-2,2]",
+    entries.push_back(help_option("--frequency-penalty", "sampling", "float", "", "-2.0..2.0",
         "Override the model frequency penalty."));
-    entries.push_back(help_option("--seed", "sampling", "int", "", "",
+    entries.push_back(help_option("--seed", "sampling", "int", "", ">= 0",
         "Override the sampling seed; omitted seeds are randomized per request."));
-    entries.push_back(help_option("--greedy", "sampling", "bool", "false", "",
+    entries.push_back(help_option("--greedy", "sampling", "bool", "false", "[true|false]",
         "Force temperature 0 (exact argmax)."));
-    entries.push_back(help_option("--default-max-tokens", "sampling", "int", "65536", "",
+    entries.push_back(help_option("--default-max-tokens", "sampling", "int", "65536", ">= 1",
         "Protocol default when the client omits max_tokens."));
-    entries.push_back(help_option("--max-output-tokens", "sampling", "int", "0", "",
+    entries.push_back(help_option("--max-output-tokens", "sampling", "int", "0", ">= 0",
         "Reject requests above N output tokens; 0 disables this ceiling."));
     // experimental
-    entries.push_back(help_option("--volta-long-attention", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--volta-long-attention", "experimental", "bool", "false", "[true|false]",
         "Experimental complete-history SM70 TP2/TP4 INT8 attention; output may differ."));
-    entries.push_back(help_option("--volta-fast-decode", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--volta-fast-decode", "experimental", "bool", "false", "[true|false]",
         "Experimental fast-decode profile; output may differ."));
-    entries.push_back(help_option("--qwen4-short-dense-attention", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-short-dense-attention", "experimental", "bool", "false", "[true|false]",
         "Experimental short dense attention on Qwen4; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "false", "[true|false]",
         "Experimental Qwen4 TP2/TP4 MTP3/4 head-local draft attention; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-target-dense-attention", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-mtp4-target-dense-attention", "experimental", "bool", "false", "[true|false]",
         "Experimental Qwen4 TP4 MTP4 head-local target attention; outputs may differ."));
-    entries.push_back(help_option("--qwen4-df2-row-prefill", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-df2-row-prefill", "experimental", "bool", "false", "[true|false]",
         "Experimental TP4 DF2 or long MTP3/4 row-sharded prefill; outputs can change."));
-    entries.push_back(help_option("--qwen4-df2-long-context", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-df2-long-context", "experimental", "bool", "false", "[true|false]",
         "Experimental TP4/C1 fixed DF2 W16 decode; outputs can change."));
-    entries.push_back(help_option("--qwen4-hcx-w16", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-hcx-w16", "experimental", "bool", "false", "[true|false]",
         "Experimental W16 hyper-connections for Qwen4 TP2/TP4 MTP3/4."));
-    entries.push_back(help_option("--qwen4-mtp4-long-context", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-mtp4-long-context", "experimental", "bool", "false", "[true|false]",
         "Experimental Qwen4 TP2/TP4 long-context MTP3/4; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-early-verify", "experimental", "bool", "false", "",
+    entries.push_back(help_option("--qwen4-mtp4-early-verify", "experimental", "bool", "false", "[true|false]",
         "Experimental early verification and proposal reranking for Qwen4; outputs may differ."));
     entries.push_back(help_option("--esp-vectors", "experimental", "file", "", "",
         "Experimental QUASAR v3 TP2/TP4 Text residual projection vectors file."));
-    entries.push_back(help_option("--esp-strength", "experimental", "float", "", "[0,1]",
+    entries.push_back(help_option("--esp-strength", "experimental", "float", "", "0.0..1.0",
         "ESP residual projection strength; requires --esp-vectors."));
     // logging
     entries.push_back(help_option("--request-log-jsonl", "logging", "file", "", "",
         "Append full-precision server/request records to this JSONL file."));
-    entries.push_back(help_option("--log-stats-interval-ms", "logging", "int", "5000", "",
+    entries.push_back(help_option("--log-stats-interval-ms", "logging", "int", "5000", ">= 0",
         "Periodic throughput log interval in milliseconds; 0 disables."));
     // meta
-    entries.push_back(help_option("--help", "meta", "bool", "true", "",
+    entries.push_back(help_option("--help", "meta", "bool", "true", "[true|false]",
         "Print this help text and exit."));
-    entries.push_back(help_option("--help-json", "meta", "bool", "false", "",
+    entries.push_back(help_option("--help-json", "meta", "bool", "false", "[true|false]",
         "Print machine-readable JSON help and exit."));
     return entries;
 }
