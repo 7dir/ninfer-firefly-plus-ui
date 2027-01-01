@@ -1,5 +1,6 @@
 #include "serve/serve_options.h"
 #include "product/speculative_options.h"
+#include "product/help_layout.h"
 
 #include <unistd.h>
 #include <fmt/color.h>
@@ -353,95 +354,23 @@ std::string render_serve_help_text(const char* argv0, bool use_color) {
         {"meta", "Meta"},
     };
 
-    // Gutter width for the POSIX "key -> value" layout.
-    std::size_t key_width = 0;
+    std::vector<help::Row> rows;
+    rows.reserve(entries.size());
     for (const HelpOptionEntry& e : entries) {
-        std::size_t w = e.name.size();
-        if (e.type != "bool") {
-            w += e.type.size() + 2;  // " <type>"
-        }
-        key_width = std::max(key_width, w);
+        rows.push_back(help::Row{e.name, e.section, e.type, e.default_value, e.range, e.description});
     }
-    key_width += 2;
+    std::vector<help::Section> sections;
+    sections.reserve(kSections.size());
+    for (const auto& [id, title] : kSections) { sections.push_back(help::Section{id, title}); }
 
-    // Dracula palette
-    // const fmt::text_style kSection  = fmt::fg(fmt::rgb(0xbd93f9)) | fmt::emphasis::bold; // Purple
-    // const fmt::text_style kFlag     = fmt::fg(fmt::rgb(0x8be9fd)); // Cyan
-    // const fmt::text_style kType     = fmt::fg(fmt::rgb(0xffb86c)); // Orange
-    // const fmt::text_style kDesc     = fmt::fg(fmt::rgb(0xf8f8f2)); // Foreground
-    // const fmt::text_style kDim      = fmt::fg(fmt::rgb(0x6272a4)); // Comment (dim)
-    // const fmt::text_style kAccent   = fmt::fg(fmt::rgb(0xff79c6)) | fmt::emphasis::bold; // Pink
-
-    // Monokai Pro palette
-    const fmt::text_style kSection  = fmt::fg(fmt::rgb(0xffd866)) | fmt::emphasis::bold; // Yellow
-    const fmt::text_style kFlag     = fmt::fg(fmt::rgb(0x78dce8)); // Cyan
-    const fmt::text_style kType     = fmt::fg(fmt::rgb(0xfc9867)); // Orange
-    const fmt::text_style kDesc     = fmt::fg(fmt::rgb(0xfcfcfa)); // Foreground
-    const fmt::text_style kDim      = fmt::fg(fmt::rgb(0x939293)); // Dimmed
-    const fmt::text_style kAccent   = fmt::fg(fmt::color::red) | fmt::emphasis::bold; // Pink
-
-    // Theme mapping
-    const fmt::text_style bold      = kSection;
-    const fmt::text_style cyan      = kFlag;
-    const fmt::text_style dim       = kDim;
-    const fmt::text_style bold_cyan = kAccent;
-    const fmt::text_style type_style = kType;
-
-    auto paint = [&](fmt::text_style ts, std::string_view text) -> std::string {
-        if (!use_color) { return std::string(text); }
-        return fmt::format(ts, "{}", text);
-    };
-
+    const char* prog = (argv0 != nullptr && *argv0 != '\0') ? argv0 : "ninfer-serve";
+    const help::Styles st = help::monokai();
     std::ostringstream out;
-    const char* prog = (argv0 != nullptr && *argv0 != '\0')
-        ? argv0
-        : "ninfer-serve";
-
-    out << paint(bold, "Usage : ") << prog << " <model.ninfer> [options]\n";
-    out << paint(bold, "Server: ") << "Ninfer Firefly OpenAI-compatible Server 2 or 4 Tesla V100 (Volta) GPUs over NVLink.\n";
-    out << paint(bold, "Models: ") << "qwen3.8-27b, qwen4-35\n\n";
-
-    for (const auto& section : kSections) {
-        const std::string& id = section.first;
-        const std::string& title = section.second;
-        bool any = false;
-        std::ostringstream body;
-        for (const HelpOptionEntry& e : entries) {
-            if (e.section != id) {
-                continue;
-            }
-            any = true;
-
-            // Visible (ANSI-free) key length — padding is computed from it.
-            std::string visible_key = e.name;
-            if (e.type != "bool") {
-                visible_key += " <" + e.type + ">";
-            }
-            const std::string padding(key_width - visible_key.size(), ' ');
-
-            // Colored key: name in cyan, type in orange.
-            std::string colored_key = paint(cyan, e.name);
-            if (e.type != "bool") {
-                colored_key += ' ';
-                colored_key += paint(type_style, "<" + e.type + ">");
-            }
-
-            // Build the description segment-by-segment to avoid nested styles.
-            body << "  " << colored_key << padding << paint(dim, e.description);
-            if (!e.default_value.empty()) {
-                body << paint(type_style, " (default: " + e.default_value + ")");
-            }
-            if (!e.range.empty()) {
-                body << paint(dim, " [" + e.range + "]");
-            }
-            body << "\n";
-        }
-        if (!any) {
-            continue;
-        }
-        out << paint(bold_cyan, title) << ":\n";
-        out << body.str() << "\n";
-    }
+    out << help::paint(use_color, st.section, "Usage : ") << prog << " <model.ninfer> [options]\n";
+    out << help::paint(use_color, st.section, "Server: ")
+        << "Ninfer Firefly OpenAI-compatible Server 2 or 4 Tesla V100 (Volta) GPUs over NVLink.\n";
+    out << help::paint(use_color, st.section, "Models: ") << "qwen3.8-27b, qwen4-35\n\n";
+    out << help::render_table(rows, sections, use_color);
     return out.str();
 }
 

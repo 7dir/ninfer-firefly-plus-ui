@@ -1,5 +1,6 @@
 #include "options.h"
 #include "product/speculative_options.h"
+#include "product/help_layout.h"
 #include <fmt/color.h>
 
 #include <cerrno>
@@ -243,17 +244,6 @@ std::string usage_text(const char* argv0) {
 }
 
 std::string render_help_text(const char* argv0, bool use_color) {
-    const fmt::text_style kBold = fmt::emphasis::bold;
-    const fmt::text_style kCyan = fmt::fg(fmt::color::cyan);
-
-    auto paint = [&](fmt::text_style ts, std::string_view text) {
-        if (!use_color) { return std::string(text); }
-        return fmt::format(ts, "{}", text);
-    };
-    std::string out;
-    out += paint(fmt::emphasis::bold, "Usage: ");
-    out += std::string(argv0) +
-           " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
     static const std::vector<std::pair<std::string_view, std::string_view>> kSections = {
         {"input", "Input"},
         {"model", "Model and context"},
@@ -266,31 +256,23 @@ std::string render_help_text(const char* argv0, bool use_color) {
         {"experimental", "Experimental profiles"},
         {"meta", "Meta"},
     };
+
     const auto& entries = cli_help_entries();
-    for (const auto& [sec_id, sec_title] : kSections) {
-        std::string block;
-        for (const auto& e : entries) {
-            if (sec_id != e.section) { continue; }
-            block += "  ";
-            // block += paint("\x1b[1m", e.name);
-            block += paint(kBold, e.name);
-            
-            if (e.type[0] != '\0') { block += " <" + std::string(e.type) + ">"; }
-            if (e.def[0] != '\0') { block += "  default: " + std::string(e.def); }
-            if (e.range[0] != '\0') { block += "  range: " + std::string(e.range); }
-            block += "\n      ";
-            block += e.desc;
-            block += "\n";
-        }
-        if (!block.empty()) {
-            // out += paint("\x1b[36m", sec_title);
-            // out += paint(fmt::fg(fmt::color::cyan), sec_title);
-            out += paint(kCyan, sec_title);
-            out += ":\n";
-            out += block;
-            out += "\n";
-        }
+    std::vector<help::Row> rows;
+    rows.reserve(entries.size());
+    for (const HelpEntry& e : entries) {
+        rows.push_back(help::Row{e.name, e.section, e.type, e.def, e.range, e.desc});
     }
+    std::vector<help::Section> sections;
+    sections.reserve(kSections.size());
+    for (const auto& [id, title] : kSections) { sections.push_back(help::Section{id, title}); }
+
+    const help::Styles st = help::monokai();
+    std::string out;
+    out += help::paint(use_color, st.section, "Usage: ");
+    out += std::string(argv0 != nullptr ? argv0 : "ninfer") +
+           " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
+    out += help::render_table(rows, sections, use_color);
     return out;
 }
 
