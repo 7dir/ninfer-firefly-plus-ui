@@ -19,15 +19,13 @@ if(CMAKE_CUDA_ARCHITECTURES STREQUAL "70")
     message(FATAL_ERROR "Volta sm_70 requires CUDA 12.8; CUDA 13 removed Volta compilation")
   endif()
   add_compile_definitions(NINFER_VOLTA_BUILD=1)
-  include(FetchContent)
-  set(CUTLASS_ENABLE_HEADERS_ONLY ON CACHE BOOL "Enable only the header library")
-  set(CUTLASS_ENABLE_TESTS OFF CACHE BOOL "Disable CUTLASS tests")
-  set(CUTLASS_ENABLE_EXAMPLES OFF CACHE BOOL "Disable CUTLASS examples")
-  FetchContent_Declare(cutlass
-    GIT_REPOSITORY https://github.com/nvidia/cutlass.git
-    GIT_TAG v4.4.2
-    GIT_SHALLOW TRUE)
-  FetchContent_MakeAvailable(cutlass)
+
+  set(CUTLASS_ENABLE_HEADERS_ONLY ON  CACHE BOOL "Enable only the header library" FORCE)
+  set(CUTLASS_ENABLE_TESTS        OFF CACHE BOOL "Disable CUTLASS tests" FORCE)
+  set(CUTLASS_ENABLE_EXAMPLES     OFF CACHE BOOL "Disable CUTLASS examples" FORCE)
+  set(CUTLASS_NVCC_ARCHS          "70" CACHE STRING "" FORCE)
+
+  add_subdirectory(third_party/cutlass EXCLUDE_FROM_ALL)
 endif()
 
 # NINFER_SM8X_COMPAT gates every Ampere/early-Ada compatibility path. ninfer_ops also sets it
