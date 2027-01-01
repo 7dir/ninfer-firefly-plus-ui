@@ -510,6 +510,9 @@ if(NINFER_BUILD_SERVE)
     serve/live_http.cpp
     serve/http_server.cpp
     serve/responses_http.cpp
+    serve/startup_banner.cpp
+    serve/startup_banner_runtime.cpp
+    serve/startup_banner_probe.cpp
     serve/serve_options.cpp)
   ninfer_internal_includes(ninfer_serve)
   target_include_directories(ninfer_serve PRIVATE
