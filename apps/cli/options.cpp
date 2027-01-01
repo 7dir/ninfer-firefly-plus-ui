@@ -142,20 +142,29 @@ const std::vector<HelpEntry>& cli_help_entries() {
         // model / context
         {"--max-context", "model", "int", "2048", "", "Maximum context window in tokens."},
         {"--rope", "model", "enum", "native", "native|yarn", "Rotary regime."},
-        {"--yarn-factor", "model", "float", "4.0", "", "YaRN frequency correction factor."},
+        {"--yarn-factor", "model", "float", "4.0", "[1,64]", "YaRN frequency correction factor."},
         {"--yarn-origin", "model", "int", "262144", "", "YaRN origin capacity (artifact native capacity)."},
         // memory / kv
-        {"--kv-capacity", "memory", "int|auto", "2048", "auto", "KV cache capacity in tokens, or auto."},
+        {"--kv-capacity", "memory", "int|auto", "2048", "auto|N", "KV cache capacity in tokens, or auto."},
         {"--kv-dtype", "memory", "enum", "bf16", "bf16|int8", "KV cache storage dtype."},
         {"--prefill-chunk", "memory", "int", "1024", "", "Prefill chunk size in tokens."},
         {"--prefix-cache-tokens", "memory", "int", "384000", "", "Historical host KV budget; 0 disables history."},
+        {"--ram-kv-window", "memory", "enum", "0", "auto|N",
+         "Approximate RAM-KV retrieval window; auto bounds it by context and ratio; 0 disables."},
+        {"--ram-kv-ratio", "memory", "float", "1.7", "[1,64]",
+         "Context tokens per GPU token for RAM-KV."},
+        {"--ram-kv-budget-bytes", "memory", "bytes", "32000000000", "",
+         "RAM-KV archive budget in bytes (not process RSS)."},
         // devices
         {"--device", "devices", "int", "0", "", "Primary GPU device id."},
         {"--tp", "devices", "int", "1", "1|2|4", "Tensor-parallel degree."},
         {"--pp", "devices", "int", "1", "1|2", "Pipeline-parallel degree."},
         {"--pipeline-chunks", "devices", "int", "8", "[1,8]", "Prefill wave chunks."},
         {"--devices", "devices", "string", "", "", "Comma-separated device ids, one per tp*pp rank."},
-        {"--storage-device", "devices", "int", "-1", "", "Second GPU for VMM-backed routed experts."},
+        {"--storage-device", "devices", "int", "-1", "",
+         "Second GPU for VMM-backed routed experts; -1 disables."},
+        {"--no-cuda-graph", "devices", "bool", "", "",
+         "Run decode eagerly instead of capturing CUDA graphs."},
         // speculative
         {"--spec", "speculative", "enum", "none", "mtp|dflash", "Speculative decoding backend."},
         {"--draft-tokens", "speculative", "int", "0", "", "Number of draft tokens."},
@@ -171,7 +180,7 @@ const std::vector<HelpEntry>& cli_help_entries() {
         // reasoning
         {"--no-thinking", "reasoning", "bool", "", "", "Disable reasoning."},
         {"--thinking-budget", "reasoning", "int", "", "", "Reasoning token budget."},
-        {"--reasoning-effort", "reasoning", "enum", "", "low|medium|xhigh", "Reasoning effort."},
+        {"--reasoning-effort", "reasoning", "enum", "", "low|medium|high|xhigh", "Reasoning effort."},
         {"--reasoning-stop", "reasoning", "string", "", "", "Stop string that ends reasoning."},
         // sampling
         {"--temperature", "sampling", "float", "", "", "Sampling temperature."},
@@ -387,7 +396,8 @@ Options parse_options(int argc, char** argv) {
             options.devices  = parse_devices(value(arg));
             devices_explicit = true;
         } else if (arg == "--storage-device") {
-            options.storage_device = parse_device(value(arg));
+            const char* v = value(arg);
+            options.storage_device = std::string_view(v) == "-1" ? -1 : parse_device(v);
         } else if (arg == "--kv-dtype") {
             options.kv_cache = parse_kv_cache(value(arg));
         } else if (arg == "--spec") {
@@ -463,8 +473,12 @@ Options parse_options(int argc, char** argv) {
                 parse_float(value(arg), "frequency-penalty", -2.0F, 2.0F);
         } else if (arg == "--seed") {
             options.sampling.seed = parse_u64(value(arg), "seed");
+        } else if (arg == "--help" || arg == "-h") {
+            options.help_requested = true;
+            return options;
         } else if (arg == "--help-json") {
             options.help_json_requested = true;
+            return options;
         } else if (arg == "--greedy") {
             options.greedy = true;
         } else {

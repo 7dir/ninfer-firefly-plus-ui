@@ -179,7 +179,7 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "TCP port for the HTTP server."));
     entries.push_back(help_option("--api-key", "network", "string", "", "",
         "Bearer token clients must present; empty disables authentication."));
-    entries.push_back(help_option("--cors", "network", "bool", "", "",
+    entries.push_back(help_option("--cors", "network", "bool", "false", "",
         "Send permissive CORS headers for browser UIs."));
     // model
     entries.push_back(help_option("--max-context", "model", "int", "8192", "",
@@ -197,10 +197,10 @@ std::vector<HelpOptionEntry> build_help_registry() {
     // memory
     entries.push_back(help_option("--prefix-cache-tokens", "memory", "int", "384000", "",
         "Historical host KV budget in tokens; 0 disables history."));
-    entries.push_back(help_option("--no-prefix-reuse", "memory", "bool", "", "",
+    entries.push_back(help_option("--no-prefix-reuse", "memory", "bool", "true", "true|false",
         "Disable compatible-prefix caching (enabled by default)."));
-    entries.push_back(help_option("--ram-kv-window", "memory", "enum", "", "auto|N",
-        "Approximate RAM-KV retrieval window; auto bounds it by context and ratio."));
+    entries.push_back(help_option("--ram-kv-window", "memory", "enum", "0", "auto|N",
+        "Approximate RAM-KV retrieval window; auto bounds it by context and ratio; 0 disables."));
     entries.push_back(help_option("--ram-kv-ratio", "memory", "float", "1.7", "[1,64]",
         "Context tokens per GPU token for RAM-KV."));
     entries.push_back(help_option("--ram-kv-budget-bytes", "memory", "bytes", "32000000000", "",
@@ -227,7 +227,7 @@ std::vector<HelpOptionEntry> build_help_registry() {
     entries.push_back(help_option("--devices", "devices", "string", "", "",
         "Comma-separated device ids, one per tp*pp rank."));
     entries.push_back(help_option("--storage-device", "devices", "int", "-1", "",
-        "Second GPU for VMM-backed routed experts (35B storage mode)."));
+        "Second GPU for VMM-backed routed experts (35B storage mode); -1 disables."));
     entries.push_back(help_option("--pipeline-chunks", "devices", "int", "8", "[1,8]",
         "Prefill wave chunks for pipeline execution."));
     entries.push_back(help_option("--no-cuda-graph", "devices", "bool", "", "",
@@ -243,6 +243,8 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "Prefill chunk size in tokens (multiple of 128)."));
     entries.push_back(help_option("--prefill-decode-rounds", "concurrency", "int", "1", "[1,64]",
         "Experimental decode rounds between prefill steps."));
+    entries.push_back(help_option("--prefill-decode-share", "concurrency", "int", "0", "[0,95]",
+        "Experimental prefill/decode sharing percentage; 0 disables."));
     // speculative
     entries.push_back(help_option("--spec", "speculative", "enum", "none", "mtp|dflash",
         "Speculative decoding backend."));
@@ -255,10 +257,10 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "Draft selection policy."));
     entries.push_back(help_option("--draft-selection-interval", "speculative", "int", "512", "",
         "Positive committed-token decision interval."));
-    entries.push_back(help_option("--lm-head-draft", "speculative", "bool", "", "",
+    entries.push_back(help_option("--lm-head-draft", "speculative", "bool", "false", "",
         "Use the optimized proposal head."));
     // vision
-    entries.push_back(help_option("--vision", "vision", "bool", "", "",
+    entries.push_back(help_option("--vision", "vision", "bool", "false", "",
         "Enable media (image/video) input."));
     entries.push_back(help_option("--vision-device", "vision", "enum", "gpu", "gpu|gpu-tp4|cpu",
         "Vision encoder device."));
@@ -277,7 +279,7 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "Disable thinking mode (enabled by default)."));
     entries.push_back(help_option("--thinking-budget", "thinking", "int", "", "",
         "Thinking token budget (positive)."));
-    entries.push_back(help_option("--preserve-thinking", "thinking", "bool", "", "",
+    entries.push_back(help_option("--preserve-thinking", "thinking", "bool", "false", "",
         "Retain closed-turn assistant reasoning in later prompts."));
     // sampling
     entries.push_back(help_option("--temperature", "sampling", "float", "", "[0,2]",
@@ -294,36 +296,36 @@ std::vector<HelpOptionEntry> build_help_registry() {
         "Override the model frequency penalty."));
     entries.push_back(help_option("--seed", "sampling", "int", "", "",
         "Override the sampling seed; omitted seeds are randomized per request."));
-    entries.push_back(help_option("--greedy", "sampling", "bool", "", "",
+    entries.push_back(help_option("--greedy", "sampling", "bool", "false", "",
         "Force temperature 0 (exact argmax)."));
     entries.push_back(help_option("--default-max-tokens", "sampling", "int", "65536", "",
         "Protocol default when the client omits max_tokens."));
     entries.push_back(help_option("--max-output-tokens", "sampling", "int", "0", "",
         "Reject requests above N output tokens; 0 disables this ceiling."));
     // experimental
-    entries.push_back(help_option("--volta-long-attention", "experimental", "bool", "", "",
+    entries.push_back(help_option("--volta-long-attention", "experimental", "bool", "false", "",
         "Experimental complete-history SM70 TP2/TP4 INT8 attention; output may differ."));
-    entries.push_back(help_option("--volta-fast-decode", "experimental", "bool", "", "",
+    entries.push_back(help_option("--volta-fast-decode", "experimental", "bool", "false", "",
         "Experimental fast-decode profile; output may differ."));
-    entries.push_back(help_option("--qwen4-short-dense-attention", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-short-dense-attention", "experimental", "bool", "false", "",
         "Experimental short dense attention on Qwen4; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-mtp4-draft-dense-attention", "experimental", "bool", "false", "",
         "Experimental Qwen4 TP2/TP4 MTP3/4 head-local draft attention; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-target-dense-attention", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-mtp4-target-dense-attention", "experimental", "bool", "false", "",
         "Experimental Qwen4 TP4 MTP4 head-local target attention; outputs may differ."));
-    entries.push_back(help_option("--qwen4-df2-row-prefill", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-df2-row-prefill", "experimental", "bool", "false", "",
         "Experimental TP4 DF2 or long MTP3/4 row-sharded prefill; outputs can change."));
-    entries.push_back(help_option("--qwen4-df2-long-context", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-df2-long-context", "experimental", "bool", "false", "",
         "Experimental TP4/C1 fixed DF2 W16 decode; outputs can change."));
-    entries.push_back(help_option("--qwen4-hcx-w16", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-hcx-w16", "experimental", "bool", "false", "",
         "Experimental W16 hyper-connections for Qwen4 TP2/TP4 MTP3/4."));
-    entries.push_back(help_option("--qwen4-mtp4-long-context", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-mtp4-long-context", "experimental", "bool", "false", "",
         "Experimental Qwen4 TP2/TP4 long-context MTP3/4; outputs may differ."));
-    entries.push_back(help_option("--qwen4-mtp4-early-verify", "experimental", "bool", "", "",
+    entries.push_back(help_option("--qwen4-mtp4-early-verify", "experimental", "bool", "false", "",
         "Experimental early verification and proposal reranking for Qwen4; outputs may differ."));
     entries.push_back(help_option("--esp-vectors", "experimental", "file", "", "",
         "Experimental QUASAR v3 TP2/TP4 Text residual projection vectors file."));
-    entries.push_back(help_option("--esp-strength", "experimental", "float", "", "(0,1]",
+    entries.push_back(help_option("--esp-strength", "experimental", "float", "", "[0,1]",
         "ESP residual projection strength; requires --esp-vectors."));
     // logging
     entries.push_back(help_option("--request-log-jsonl", "logging", "file", "", "",
@@ -331,9 +333,9 @@ std::vector<HelpOptionEntry> build_help_registry() {
     entries.push_back(help_option("--log-stats-interval-ms", "logging", "int", "5000", "",
         "Periodic throughput log interval in milliseconds; 0 disables."));
     // meta
-    entries.push_back(help_option("--help", "meta", "bool", "", "",
+    entries.push_back(help_option("--help", "meta", "bool", "true", "",
         "Print this help text and exit."));
-    entries.push_back(help_option("--help-json", "meta", "bool", "", "",
+    entries.push_back(help_option("--help-json", "meta", "bool", "false", "",
         "Print machine-readable JSON help and exit."));
     return entries;
 }
@@ -590,8 +592,9 @@ ServeOptions parse_serve_options(int argc, char** argv) {
             options.devices  = parse_devices(require_value("--devices"));
             devices_explicit = true;
         } else if (arg == "--storage-device") {
-            options.storage_device = parse_nonnegative_int(require_value("--storage-device"),
-                                                            "storage-device");
+            const char* v = require_value("--storage-device");
+            options.storage_device =
+                std::string_view(v) == "-1" ? -1 : parse_nonnegative_int(v, "storage-device");
         } else if (arg == "--kv-dtype") {
             options.kv_cache = parse_kv_dtype(require_value("--kv-dtype"));
         } else if (arg == "--spec") {
@@ -677,8 +680,12 @@ ServeOptions parse_serve_options(int argc, char** argv) {
             options.sampling_overrides.seed = parse_u64(require_value("--seed"), "seed");
         } else if (arg == "--greedy") {
             options.greedy = true;
+        } else if (arg == "--help" || arg == "-h") {
+            options.help_requested = true;
+            return options;
         } else if (arg == "--help-json") {
             options.help_json_requested = true;
+            return options;
         } else {
             throw std::invalid_argument("unknown argument: " + arg);
         }

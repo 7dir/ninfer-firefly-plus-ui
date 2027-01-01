@@ -1,5 +1,7 @@
 #pragma once
 
+// file: help_layout.h
+
 // Shared columnar --help renderer for ninfer (cli) and ninfer-serve.
 // Columns: [flag <type>] [description] [default] [range], word-wrapped to the
 // terminal width. Monokai Pro palette, same for both front ends.
@@ -22,7 +24,7 @@ namespace ninfer::help {
 struct Row {
     std::string_view name;
     std::string_view section;
-    std::string_view type;   // "bool" or empty => no <type> placeholder
+    std::string_view type;   // value type; "bool" = switch (dimmed), empty = blank cell
     std::string_view def;
     std::string_view range;
     std::string_view desc;
@@ -39,17 +41,19 @@ struct Styles {
     fmt::text_style type;
     fmt::text_style desc;
     fmt::text_style dim;
+    fmt::text_style range;
     fmt::text_style accent;
 };
 
 inline Styles monokai() {
     return Styles{
-        fmt::fg(fmt::rgb(0xffd866)) | fmt::emphasis::bold, // banner labels
-        fmt::fg(fmt::rgb(0x78dce8)),                     // flag
-        fmt::fg(fmt::rgb(0xfc9867)),                     // type / default
-        fmt::fg(fmt::rgb(0x939293)),                     // description
-        fmt::fg(fmt::rgb(0x939293)),                     // dim labels / range
-        fmt::fg(fmt::color::red) | fmt::emphasis::bold,  // section titles
+        .section = fmt::fg(fmt::rgb(0xff6188)) | fmt::emphasis::bold, // General:, Network: (Малиново-розовый Monokai)
+        .flag    = fmt::fg(fmt::rgb(0x78dce8)),                     // --host, --port (Голубой)
+        .type    = fmt::fg(fmt::rgb(0xfc9867)),                     // <int>, 8080 (Оранжевый)
+        .desc    = fmt::fg(fmt::rgb(0xc1c0c0)),                     // Описание (Светло-серый, легко читается)
+        .dim     = fmt::fg(fmt::rgb(0x727072)),                     // Шапка таблицы: flag, description (Приглушённый серый)
+        .range   = fmt::fg(fmt::rgb(0xab9df2)),                     //, native|yarn (Мягкий фиолетовый)
+        .accent  = fmt::fg(fmt::rgb(0xffd866)) | fmt::emphasis::bold, // Usage:, Server:, Models: (Жёлтый)
     };
 }
 
@@ -71,7 +75,7 @@ inline std::size_t terminal_width() {
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 40) {
         return ws.ws_col;
     }
-    return 120;
+    return 132;
 }
 
 // Greedy word wrap; a word longer than width is hard-split.
@@ -141,38 +145,47 @@ inline std::string render_table(const std::vector<Row>& rows,
     constexpr std::size_t min_desc = 24;
 
     // Column widths from content, with caps; headers set the floors.
-    std::size_t flag_w = 4;   // "flag"
-    std::size_t def_w  = 7;   // "default"
-    std::size_t range_w = 5;  // "range"
+    std::size_t flag_w  = 4;  // "Flag"
+    std::size_t type_w  = 4;  // "Type"
+    std::size_t def_w   = 7;  // "Default"
+    std::size_t range_w = 5;  // "Range"
     for (const Row& r : rows) {
-        std::size_t k = r.name.size();
-        if (!r.type.empty() && r.type != "bool") { k += r.type.size() + 3; } // " <type>"
-        flag_w  = std::max(flag_w, k);
+        flag_w  = std::max(flag_w, r.name.size());
+        type_w  = std::max(type_w, r.type.size());
         def_w   = std::max(def_w, r.def.size());
         range_w = std::max(range_w, r.range.size());
     }
     flag_w  = std::min(flag_w,  std::size_t(36));
+    type_w  = std::min(type_w,  std::size_t(10));
     def_w   = std::min(def_w,   std::size_t(13));
     range_w = std::min(range_w, std::size_t(18));
 
-    const std::size_t width = std::clamp(terminal_width(), std::size_t(80), std::size_t(140));
-    const auto fixed = [&] { return indent + flag_w + 3 * gap + def_w + range_w; };
+    const std::size_t width = std::clamp(terminal_width(), std::size_t(80), std::size_t(160));
+    const auto fixed = [&] { return indent + flag_w + type_w + 4 * gap + def_w + range_w; };
+    const auto spare = [&] { return width > fixed() ? width - fixed() : std::size_t(0); };
     // Narrow terminal: give description room by shrinking side columns first.
-    if (width - fixed() < min_desc) { range_w = std::min(range_w, std::size_t(10)); }
-    if (width - fixed() < min_desc) { def_w   = std::min(def_w,   std::size_t(8));  }
-    if (width - fixed() < min_desc) {
-        const std::size_t rest = indent + 3 * gap + def_w + range_w + min_desc;
+    if (spare() < min_desc) { range_w = std::min(range_w, std::size_t(10)); }
+    if (spare() < min_desc) { def_w   = std::min(def_w,   std::size_t(8));  }
+    if (spare() < min_desc) {
+        const std::size_t rest = indent + type_w + 4 * gap + def_w + range_w + min_desc;
         flag_w = width > rest ? std::max<std::size_t>(20, width - rest) : 20;
     }
-    const std::size_t desc_w = width > fixed() + min_desc ? width - fixed() : min_desc;
+    const std::size_t desc_w = std::max(min_desc, spare());
 
     const auto pad = [](std::size_t n) { return std::string(n, ' '); };
     std::ostringstream out;
     out << pad(indent)
-        << paint_(st.dim, "flag")        << pad(flag_w - 4 + gap)
-        << paint_(st.dim, "description") << pad(desc_w - 11 + gap)
-        << paint_(st.dim, "default")     << pad(def_w - 7 + gap)
-        << paint_(st.dim, "range") << "\n\n";
+        << paint_(st.range, "Flag")        << pad(flag_w - 4 + gap)
+        << paint_(st.range, "Type")        << pad(type_w - 4 + gap)
+        << paint_(st.range, "Description") << pad(desc_w - 11 + gap)
+        << paint_(st.range, "Default")     << pad(def_w - 7 + gap)
+        << paint_(st.range, "Range") << "\n"
+        << pad(indent)
+        << paint_(st.range, "----")        << pad(flag_w - 4 + gap)
+        << paint_(st.range, "----")        << pad(type_w - 4 + gap)
+        << paint_(st.range, "-----------") << pad(desc_w - 11 + gap)
+        << paint_(st.range, "-------")     << pad(def_w - 7 + gap)
+        << paint_(st.range, "-----") << "\n\n";
 
     for (const Section& s : sections) {
         std::ostringstream body;
@@ -181,21 +194,22 @@ inline std::string render_table(const std::vector<Row>& rows,
             if (r.section != s.id) { continue; }
             any = true;
 
-            std::string key = paint_(st.flag, r.name);
-            std::size_t key_w = r.name.size();
-            if (!r.type.empty() && r.type != "bool") {
-                key += " " + paint_(st.type, "<" + std::string(r.type) + ">");
-                key_w += r.type.size() + 3;
-            }
+            const std::string key = paint_(st.flag, r.name);
+            const std::size_t key_w = r.name.size();
 
+            const std::vector<std::string> type_lines  = wrap_choices(r.type, type_w);
             const std::vector<std::string> desc_lines  = wrap(r.desc, desc_w);
             const std::vector<std::string> def_lines   = wrap(r.def, def_w);
             const std::vector<std::string> range_lines = wrap_choices(r.range, range_w);
-            const std::size_t h = std::max({desc_lines.size(), def_lines.size(), range_lines.size()});
+            const std::size_t h = std::max({type_lines.size(), desc_lines.size(),
+                                            def_lines.size(), range_lines.size()});
 
-            // Key longer than the flag column: it gets its own line.
+            // Flag longer than the column: it gets its own line.
             const bool key_overflow = key_w > flag_w;
             if (key_overflow) { body << pad(indent) << key << "\n"; }
+
+            // Switches are dimmed; value types stay orange like defaults.
+            const fmt::text_style type_ts = r.type == "bool" ? st.dim : st.type;
 
             const std::string empty;
             for (std::size_t ln = 0; ln < h; ++ln) {
@@ -205,12 +219,14 @@ inline std::string render_table(const std::vector<Row>& rows,
                 } else {
                     line += pad(flag_w + gap);
                 }
+                const std::string& t = ln < type_lines.size()  ? type_lines[ln]  : empty;
                 const std::string& d = ln < desc_lines.size()  ? desc_lines[ln]  : empty;
                 const std::string& v = ln < def_lines.size()   ? def_lines[ln]   : empty;
                 const std::string& g = ln < range_lines.size() ? range_lines[ln] : empty;
+                line += paint_(type_ts, t) + pad(type_w - t.size() + gap);
                 line += paint_(st.desc, d) + pad(desc_w - d.size() + gap);
                 line += paint_(st.type, v) + pad(def_w - v.size() + gap);
-                line += paint_(st.dim, g);
+                line += paint_(st.range, g);
                 while (!line.empty() && line.back() == ' ') { line.pop_back(); }
                 body << line << "\n";
             }
