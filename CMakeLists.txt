@@ -14,21 +14,35 @@ endif()
 
 project(ninfer LANGUAGES C CXX CUDA)
 
+# if(CMAKE_CUDA_ARCHITECTURES STREQUAL "70")
+#   if(CMAKE_CUDA_COMPILER_VERSION VERSION_GREATER_EQUAL 13)
+#     message(FATAL_ERROR "Volta sm_70 requires CUDA 12.8; CUDA 13 removed Volta compilation")
+#   endif()
+#   add_compile_definitions(NINFER_VOLTA_BUILD=1)
+#   include(FetchContent)
+#   set(CUTLASS_ENABLE_HEADERS_ONLY ON CACHE BOOL "Enable only the header library")
+#   set(CUTLASS_ENABLE_TESTS OFF CACHE BOOL "Disable CUTLASS tests")
+#   set(CUTLASS_ENABLE_EXAMPLES OFF CACHE BOOL "Disable CUTLASS examples")
+#   FetchContent_Declare(cutlass
+#     GIT_REPOSITORY https://github.com/nvidia/cutlass.git
+#     GIT_TAG v4.4.2
+#     GIT_SHALLOW TRUE)
+#   FetchContent_MakeAvailable(cutlass)
+# endif()
 if(CMAKE_CUDA_ARCHITECTURES STREQUAL "70")
   if(CMAKE_CUDA_COMPILER_VERSION VERSION_GREATER_EQUAL 13)
     message(FATAL_ERROR "Volta sm_70 requires CUDA 12.8; CUDA 13 removed Volta compilation")
   endif()
   add_compile_definitions(NINFER_VOLTA_BUILD=1)
-  include(FetchContent)
-  set(CUTLASS_ENABLE_HEADERS_ONLY ON CACHE BOOL "Enable only the header library")
-  set(CUTLASS_ENABLE_TESTS OFF CACHE BOOL "Disable CUTLASS tests")
-  set(CUTLASS_ENABLE_EXAMPLES OFF CACHE BOOL "Disable CUTLASS examples")
-  FetchContent_Declare(cutlass
-    GIT_REPOSITORY https://github.com/nvidia/cutlass.git
-    GIT_TAG v4.4.2
-    GIT_SHALLOW TRUE)
-  FetchContent_MakeAvailable(cutlass)
+
+  set(CUTLASS_ENABLE_HEADERS_ONLY ON  CACHE BOOL "Enable only the header library" FORCE)
+  set(CUTLASS_ENABLE_TESTS        OFF CACHE BOOL "Disable CUTLASS tests" FORCE)
+  set(CUTLASS_ENABLE_EXAMPLES     OFF CACHE BOOL "Disable CUTLASS examples" FORCE)
+  set(CUTLASS_NVCC_ARCHS          "70" CACHE STRING "" FORCE)
+
+  add_subdirectory(third_party/cutlass EXCLUDE_FROM_ALL)
 endif()
+
 
 # NINFER_SM8X_COMPAT gates every Ampere/early-Ada compatibility path. ninfer_ops also sets it
 # PUBLIC for its own consumers, but that link is PRIVATE through ninfer_engine, so apps and tests
@@ -131,6 +145,33 @@ set(BLA_PREFER_PKGCONFIG ON)
 find_package(BLAS REQUIRED)
 
 # --- Subdirectories ----------------------------------------------------------
+
+# OpenTelemetry
+option(NINFER_WITH_PROMETHEUS "OpenTelemetry metrics + Prometheus endpoint" OFF)
+
+if(NINFER_WITH_PROMETHEUS)
+  # Указываем opentelemetry-cpp использовать наш локальный сабмодуль без скачивания
+  set(FETCHCONTENT_SOURCE_DIR_PROMETHEUS-CPP
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/prometheus-cpp" CACHE PATH "" FORCE)
+
+  set(ENABLE_PULL              ON  CACHE BOOL "" FORCE)
+  set(ENABLE_PUSH              OFF CACHE BOOL "" FORCE)
+  set(ENABLE_COMPRESSION       OFF CACHE BOOL "" FORCE)
+  set(ENABLE_TESTING           OFF CACHE BOOL "" FORCE)
+  set(USE_THIRDPARTY_LIBRARIES ON  CACHE BOOL "" FORCE)
+
+  set(OTELCPP_WITH_ABI_VERSION_1 OFF CACHE BOOL "" FORCE)
+  set(OTELCPP_WITH_ABI_VERSION_2 ON  CACHE BOOL "" FORCE)
+  set(OTELCPP_WITH_PROMETHEUS    ON  CACHE BOOL "" FORCE)
+  set(OTELCPP_WITH_EXAMPLES      OFF CACHE BOOL "" FORCE)
+  set(OTELCPP_BUILD_TESTING      OFF CACHE BOOL "" FORCE)
+  set(OTELCPP_WITH_BENCHMARK     OFF CACHE BOOL "" FORCE)
+  set(OTELCPP_WITH_FUNC_TESTS    OFF CACHE BOOL "" FORCE)
+  set(OTELCPP_INSTALL            OFF CACHE BOOL "" FORCE)
+
+  add_subdirectory(third_party/opentelemetry-cpp EXCLUDE_FROM_ALL)
+endif()
+
 add_subdirectory(src)
 if(NINFER_BUILD_APPS)
   add_subdirectory(apps)

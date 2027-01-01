@@ -17,3 +17,11 @@ target_include_directories(ninfer-serve PRIVATE
   ${PROJECT_SOURCE_DIR}/third_party
   ${PROJECT_SOURCE_DIR}/third_party/cpp-httplib)
 target_link_libraries(ninfer-serve PRIVATE ninfer_serve ninfer_product_load_progress)
+
+if(NINFER_WITH_PROMETHEUS)
+  target_compile_definitions(ninfer-serve PRIVATE NINFER_WITH_PROMETHEUS=1)
+  target_link_libraries(ninfer-serve PRIVATE
+    opentelemetry_metrics
+    opentelemetry_exporter_prometheus
+    opentelemetry_resources)
+endif()
