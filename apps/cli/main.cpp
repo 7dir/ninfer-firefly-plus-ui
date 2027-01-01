@@ -3,6 +3,8 @@
 #include "product/prompt_input/prompt_input.h"
 
 #include "ninfer/engine.h"
+#include <fmt/color.h>
+#include <fmt/format.h>
 
 #include <chrono>
 #include <cstdint>
@@ -291,6 +293,7 @@ int main(int argc, char** argv) {
         }
         if (cli.help_json_requested) {
             std::cout << ninfer::cli::help_json();
+            std::string s = fmt::format(fmt::fg(fmt::terminal_color::red), "error TEST");
             return 0;
         }
 

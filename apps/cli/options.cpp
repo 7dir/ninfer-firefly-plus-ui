@@ -1,5 +1,6 @@
 #include "options.h"
 #include "product/speculative_options.h"
+#include <fmt/color.h>
 
 #include <cerrno>
 #include <cmath>
@@ -242,12 +243,17 @@ std::string usage_text(const char* argv0) {
 }
 
 std::string render_help_text(const char* argv0, bool use_color) {
-    auto paint = [&](std::string_view sgr, std::string_view text) {
+    // auto paint = [&](std::string_view sgr, std::string_view text) {
+    //     if (!use_color) { return std::string(text); }
+    //     return std::string(sgr) + std::string(text) + "\x1b[0m";
+    // };
+    auto paint = [&](fmt::text_style ts, std::string_view text) {
         if (!use_color) { return std::string(text); }
-        return std::string(sgr) + std::string(text) + "\x1b[0m";
+        return fmt::format(ts, "{}", text); // или fmt::styled(text, ts)
     };
     std::string out;
-    out += paint("\x1b[1m", "usage: ");
+    // out += paint("\x1b[1m", "usage: ");
+    out += paint(fmt::emphasis::bold, "Usage: ");
     out += std::string(argv0) +
            " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
     static const std::vector<std::pair<std::string_view, std::string_view>> kSections = {
@@ -277,7 +283,8 @@ std::string render_help_text(const char* argv0, bool use_color) {
             block += "\n";
         }
         if (!block.empty()) {
-            out += paint("\x1b[36m", sec_title);
+            // out += paint("\x1b[36m", sec_title);
+            out += paint(fmt::fg(fmt::color::cyan), sec_title);
             out += ":\n";
             out += block;
             out += "\n";
