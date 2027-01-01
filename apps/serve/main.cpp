@@ -5,6 +5,7 @@
 #include "serve/generation_service.h"
 #include "serve/http_server.h"
 #include "serve/serve_options.h"
+#include "serve/startup_banner_runtime.h"
 
 #include <atomic>
 #include <chrono>
@@ -14,6 +15,7 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -113,7 +115,7 @@ int main(int argc, char** argv) {
                      << " media-live=" << format_bytes(media.live_capacity_bytes);
         }
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, capacity.str());
-
+        ninfer::serve::print_startup_banner(options, memory, server.public_model_id());
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, "warming up...");
         service.warmup();
 
