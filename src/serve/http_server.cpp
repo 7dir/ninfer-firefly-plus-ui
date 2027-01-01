@@ -7,6 +7,7 @@
 #include "serve/routes_schema.h"
 #include "serve/static_files.h"
 #include "serve/translate.h"
+#include "serve/otel_metrics.h"
 
 #include <nlohmann/json.hpp>
 
@@ -23,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+
 
 namespace ninfer::serve {
 namespace {
@@ -169,11 +171,14 @@ void HttpServer::log_request_rejected(const RequestRejectionLogContext& context)
 
 void HttpServer::log_request_done(const RequestLogContext& context,
                                   const GenerationOutcome& outcome) {
-    log_line(format_request_done(context, outcome));
+    otel::record_request_done(outcome);
+    otel::record_runtime(service_->runtime_stats());
+     log_line(format_request_done(context, outcome));
     request_jsonl_.write_request_done(context, outcome);
 }
 
 void HttpServer::log_request_error(const RequestLogContext& context, const std::string& message) {
+    otel::record_request_failed();
     log_line(format_request_error(context, message));
     request_jsonl_.write_request_error(context, message);
 }
@@ -196,6 +201,7 @@ void HttpServer::run_stats_reporter() {
         }
 
         const ninfer::RuntimeStats current = service_->runtime_stats();
+        otel::record_runtime(current);
         const Clock::time_point now        = Clock::now();
         const ThroughputReport report      = make_throughput_report(
             previous, current, std::chrono::duration<double>(now - previous_time).count());

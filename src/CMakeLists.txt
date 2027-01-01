@@ -517,4 +517,9 @@ if(NINFER_BUILD_SERVE)
   target_link_libraries(ninfer_serve
     PUBLIC ninfer_engine Threads::Threads
     PRIVATE ninfer_media_acquire PkgConfig::LIBCURL CUDA::cudart)
+
+  if(NINFER_WITH_PROMETHEUS)
+    target_compile_definitions(ninfer_serve PRIVATE NINFER_WITH_PROMETHEUS=1)
+    target_link_libraries(ninfer_serve PUBLIC opentelemetry_exporter_prometheus)
+  endif()
 endif()
