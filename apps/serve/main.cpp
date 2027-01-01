@@ -5,6 +5,7 @@
 #include "serve/generation_service.h"
 #include "serve/http_server.h"
 #include "serve/serve_options.h"
+#include "serve/startup_banner_runtime.h"
 
 #include <atomic>
 #include <chrono>
@@ -207,32 +208,7 @@ int main(int argc, char** argv) {
                      << " media-live=" << format_bytes(media.live_capacity_bytes);
         }
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, capacity.str());
-
-        {
-            ninfer::serve::BannerData banner;
-            banner.build_version = ninfer::serve::kBuildVersion;
-            banner.environment_line = environment_line();
-            banner.memory_line = memory_line();
-            banner.model_line = options.artifact_path + ' ' + server.public_model_id();
-            std::string devices;
-            for (std::size_t index = 0; index < options.devices.size(); ++index) {
-                if (index != 0) { devices += ','; }
-                devices += std::to_string(options.devices[index]);
-            }
-            std::string spec = "spec=" + speculative_backend_name(options.speculative.backend);
-            if (options.speculative.backend != ninfer::SpeculativeBackend::None) {
-                spec += "/drafts=" + std::to_string(options.speculative.draft_tokens);
-            }
-            banner.parameter_lines = {"tp=" + std::to_string(options.tp),
-                                      "devices=" + devices,
-                                      "max-context=" + std::to_string(memory.max_context),
-                                      "kv-dtype=" + kv_cache_storage_name(memory.kv_cache),
-                                      spec};
-            const bool banner_color = ninfer::serve::startup_banner_colors_enabled(
-                isatty(STDOUT_FILENO) != 0, env_view("NO_COLOR"), env_view("TERM"));
-            std::cout << ninfer::serve::render_startup_banner(banner, banner_color);
-        }
-
+        ninfer::serve::print_startup_banner(options, memory, server.public_model_id());
         ninfer::serve::write_console_log(ninfer::serve::ConsoleLogLevel::Info, "warming up...");
         // service.warmup();
         [[maybe_unused]] const auto warmup_start = Clock::now();
