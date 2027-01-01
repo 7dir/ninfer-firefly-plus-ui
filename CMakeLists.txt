@@ -130,6 +130,8 @@ find_package(BLAS REQUIRED)
 
 # --- Subdirectories ----------------------------------------------------------
 add_subdirectory(src)
+add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/fmt
+                 ${CMAKE_BINARY_DIR}/third_party/fmt)
 if(NINFER_BUILD_APPS)
   add_subdirectory(apps)
 endif()

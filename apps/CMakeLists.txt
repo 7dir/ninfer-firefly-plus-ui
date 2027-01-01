@@ -9,8 +9,10 @@ target_link_libraries(ninfer PRIVATE
   ninfer_engine
   ninfer_product_load_progress
   ninfer_product_prompt_input)
+target_link_libraries(ninfer PRIVATE fmt::fmt)
 
 add_executable(ninfer-serve serve/main.cpp)
+target_link_libraries(ninfer-serve PRIVATE fmt::fmt)
 target_include_directories(ninfer-serve PRIVATE
   ${PROJECT_SOURCE_DIR}/include
   ${PROJECT_SOURCE_DIR}/src

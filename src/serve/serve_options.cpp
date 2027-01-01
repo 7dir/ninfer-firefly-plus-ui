@@ -369,7 +369,7 @@ std::string render_serve_help_text(const char* argv0, bool use_color) {
     const std::string reset = use_color ? "\x1b[0m" : "";
 
     std::ostringstream out;
-    out << "usage: " << (argv0 != nullptr ? argv0 : "ninfer-serve")
+    out << "Usage: " << (argv0 != nullptr ? argv0 : "ninfer-serve")
         << " <model.ninfer> [options]\n";
     out << "serves OpenAI Responses/Chat Completions and Anthropic Messages endpoints\n\n";
 

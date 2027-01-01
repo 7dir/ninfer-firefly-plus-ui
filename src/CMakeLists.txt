@@ -515,6 +515,4 @@ if(NINFER_BUILD_SERVE)
   target_link_libraries(ninfer_serve
     PUBLIC ninfer_engine Threads::Threads
     PRIVATE ninfer_media_acquire PkgConfig::LIBCURL CUDA::cudart)
-  add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/fmt
-                  ${CMAKE_BINARY_DIR}/third_party/fmt)
 endif()

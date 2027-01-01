@@ -243,13 +243,12 @@ std::string usage_text(const char* argv0) {
 }
 
 std::string render_help_text(const char* argv0, bool use_color) {
-    // auto paint = [&](std::string_view sgr, std::string_view text) {
-    //     if (!use_color) { return std::string(text); }
-    //     return std::string(sgr) + std::string(text) + "\x1b[0m";
-    // };
+    const fmt::text_style kBold = fmt::emphasis::bold;
+    const fmt::text_style kCyan = fmt::fg(fmt::color::cyan);
+
     auto paint = [&](fmt::text_style ts, std::string_view text) {
         if (!use_color) { return std::string(text); }
-        return fmt::format(ts, "{}", text); // или fmt::styled(text, ts)
+        return fmt::format(ts, "{}", text);
     };
     std::string out;
     // out += paint("\x1b[1m", "usage: ");
@@ -274,7 +273,8 @@ std::string render_help_text(const char* argv0, bool use_color) {
         for (const auto& e : entries) {
             if (sec_id != e.section) { continue; }
             block += "  ";
-            block += paint("\x1b[1m", e.name);
+            // block += paint("\x1b[1m", e.name);
+            block += paint(kBold, e.name);
             if (e.type[0] != '\0') { block += " <" + std::string(e.type) + ">"; }
             if (e.def[0] != '\0') { block += "  default: " + std::string(e.def); }
             if (e.range[0] != '\0') { block += "  range: " + std::string(e.range); }
@@ -284,7 +284,8 @@ std::string render_help_text(const char* argv0, bool use_color) {
         }
         if (!block.empty()) {
             // out += paint("\x1b[36m", sec_title);
-            out += paint(fmt::fg(fmt::color::cyan), sec_title);
+            // out += paint(fmt::fg(fmt::color::cyan), sec_title);
+            out += paint(kCyan, sec_title);
             out += ":\n";
             out += block;
             out += "\n";
