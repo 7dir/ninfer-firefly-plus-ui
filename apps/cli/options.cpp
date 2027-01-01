@@ -251,7 +251,6 @@ std::string render_help_text(const char* argv0, bool use_color) {
         return fmt::format(ts, "{}", text);
     };
     std::string out;
-    // out += paint("\x1b[1m", "usage: ");
     out += paint(fmt::emphasis::bold, "Usage: ");
     out += std::string(argv0) +
            " <model.ninfer> (--prompt <text>|--messages <messages.json>) [options]\n\n";
@@ -275,6 +274,7 @@ std::string render_help_text(const char* argv0, bool use_color) {
             block += "  ";
             // block += paint("\x1b[1m", e.name);
             block += paint(kBold, e.name);
+            
             if (e.type[0] != '\0') { block += " <" + std::string(e.type) + ">"; }
             if (e.def[0] != '\0') { block += "  default: " + std::string(e.def); }
             if (e.range[0] != '\0') { block += "  range: " + std::string(e.range); }

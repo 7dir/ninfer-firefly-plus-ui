@@ -493,6 +493,8 @@ target_link_libraries(ninfer_engine
 add_library(ninfer::engine ALIAS ninfer_engine)
 
 if(NINFER_BUILD_SERVE)
+  add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/fmt
+                   ${PROJECT_SOURCE_DIR}/third_party/fmt)
   # HTTP protocol/product adapter. No serving header is part of the public API.
   add_library(ninfer_serve STATIC
     serve/openai_schema.cpp
@@ -514,5 +516,6 @@ if(NINFER_BUILD_SERVE)
     ${PROJECT_SOURCE_DIR}/third_party/cpp-httplib)
   target_link_libraries(ninfer_serve
     PUBLIC ninfer_engine Threads::Threads
-    PRIVATE ninfer_media_acquire PkgConfig::LIBCURL CUDA::cudart)
+    PRIVATE ninfer_media_acquire PkgConfig::LIBCURL CUDA::cudart
+            fmt::fmt)
 endif()

@@ -2,6 +2,7 @@
 #include "product/speculative_options.h"
 
 #include <unistd.h>
+#include <fmt/color.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -363,15 +364,42 @@ std::string render_serve_help_text(const char* argv0, bool use_color) {
     }
     key_width += 2;
 
-    const std::string bold = use_color ? "\x1b[1m" : "";
-    const std::string cyan = use_color ? "\x1b[36m" : "";
-    const std::string dim = use_color ? "\x1b[2m" : "";
-    const std::string reset = use_color ? "\x1b[0m" : "";
+    // Dracula palette
+    // const fmt::text_style kSection  = fmt::fg(fmt::rgb(0xbd93f9)) | fmt::emphasis::bold; // Purple
+    // const fmt::text_style kFlag     = fmt::fg(fmt::rgb(0x8be9fd)); // Cyan
+    // const fmt::text_style kType     = fmt::fg(fmt::rgb(0xffb86c)); // Orange
+    // const fmt::text_style kDesc     = fmt::fg(fmt::rgb(0xf8f8f2)); // Foreground
+    // const fmt::text_style kDim      = fmt::fg(fmt::rgb(0x6272a4)); // Comment (dim)
+    // const fmt::text_style kAccent   = fmt::fg(fmt::rgb(0xff79c6)) | fmt::emphasis::bold; // Pink
+
+    // Monokai Pro palette
+    const fmt::text_style kSection  = fmt::fg(fmt::rgb(0xffd866)) | fmt::emphasis::bold; // Yellow
+    const fmt::text_style kFlag     = fmt::fg(fmt::rgb(0x78dce8)); // Cyan
+    const fmt::text_style kType     = fmt::fg(fmt::rgb(0xfc9867)); // Orange
+    const fmt::text_style kDesc     = fmt::fg(fmt::rgb(0xfcfcfa)); // Foreground
+    const fmt::text_style kDim      = fmt::fg(fmt::rgb(0x939293)); // Dimmed
+    const fmt::text_style kAccent   = fmt::fg(fmt::color::red) | fmt::emphasis::bold; // Pink
+
+    // Theme mapping
+    const fmt::text_style bold      = kSection;
+    const fmt::text_style cyan      = kFlag;
+    const fmt::text_style dim       = kDim;
+    const fmt::text_style bold_cyan = kAccent;
+    const fmt::text_style type_style = kType;
+
+    auto paint = [&](fmt::text_style ts, std::string_view text) -> std::string {
+        if (!use_color) { return std::string(text); }
+        return fmt::format(ts, "{}", text);
+    };
 
     std::ostringstream out;
-    out << "Usage: " << (argv0 != nullptr ? argv0 : "ninfer-serve")
-        << " <model.ninfer> [options]\n";
-    out << "serves OpenAI Responses/Chat Completions and Anthropic Messages endpoints\n\n";
+    const char* prog = (argv0 != nullptr && *argv0 != '\0')
+        ? argv0
+        : "ninfer-serve";
+
+    out << paint(bold, "Usage : ") << prog << " <model.ninfer> [options]\n";
+    out << paint(bold, "Server: ") << "Ninfer Firefly OpenAI-compatible Server 2 or 4 Tesla V100 (Volta) GPUs over NVLink.\n";
+    out << paint(bold, "Models: ") << "qwen3.8-27b, qwen4-35\n\n";
 
     for (const auto& section : kSections) {
         const std::string& id = section.first;
@@ -383,33 +411,35 @@ std::string render_serve_help_text(const char* argv0, bool use_color) {
                 continue;
             }
             any = true;
-            std::string plain_key = e.name;
+
+            // Visible (ANSI-free) key length — padding is computed from it.
+            std::string visible_key = e.name;
             if (e.type != "bool") {
-                plain_key += " <" + e.type + ">";
+                visible_key += " <" + e.type + ">";
             }
-            std::string padding(key_width - plain_key.size(), ' ');
-            std::string desc = e.description;
+            const std::string padding(key_width - visible_key.size(), ' ');
+
+            // Colored key: name in cyan, type in orange.
+            std::string colored_key = paint(cyan, e.name);
+            if (e.type != "bool") {
+                colored_key += ' ';
+                colored_key += paint(type_style, "<" + e.type + ">");
+            }
+
+            // Build the description segment-by-segment to avoid nested styles.
+            body << "  " << colored_key << padding << paint(dim, e.description);
             if (!e.default_value.empty()) {
-                desc += " (default: " + e.default_value + ")";
+                body << paint(type_style, " (default: " + e.default_value + ")");
             }
             if (!e.range.empty()) {
-                desc += " [" + e.range + "]";
+                body << paint(dim, " [" + e.range + "]");
             }
-            if (use_color) {
-                body << "  " << cyan << plain_key << reset << padding << dim << desc << reset
-                     << "\n";
-            } else {
-                body << "  " << plain_key << padding << desc << "\n";
-            }
+            body << "\n";
         }
         if (!any) {
             continue;
         }
-        if (use_color) {
-            out << bold << cyan << title << reset << ":\n";
-        } else {
-            out << title << ":\n";
-        }
+        out << paint(bold_cyan, title) << ":\n";
         out << body.str() << "\n";
     }
     return out.str();
